@@ -266,7 +266,8 @@ def backward_factors(generated, leaves):
     values, gradients = [], []
     for name, pair in generated.items():
         for value, leaf in zip(pair, leaves[name], strict=True):
-            if leaf.grad is not None:
+            # Frozen factors (e.g. a fixed static B) carry no graph to extend.
+            if leaf.grad is not None and value.requires_grad:
                 values.append(value)
                 gradients.append(leaf.grad)
     if not values:

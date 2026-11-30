@@ -106,3 +106,12 @@ def test_execution_change_retains_checkpoint_identity_and_records_settings(
     assert resolved == (current if unsafe_change else previous)
     receipts = list((tmp_path / "provenance").glob("resume-*/configuration.json"))
     assert len(receipts) == (0 if unsafe_change else 1)
+
+
+def test_backward_factors_skips_frozen_factors():
+    weight = torch.ones(3, requires_grad=True)
+    generated = {"q": (weight * 2, torch.ones(3))}  # frozen B: no grad_fn
+    leaves = detached_factors(generated)
+    sum(value.sum() for value in leaves["q"]).backward()
+    backward_factors(generated, leaves)
+    torch.testing.assert_close(weight.grad, torch.full((3,), 2.0))
