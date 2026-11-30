@@ -237,9 +237,12 @@ def train_full_data(  # noqa: C901 -- shared schedule, capped budget and durable
         return {"job": job, "configuration": cfg.model_dump(mode="json")}
     if extraction_provenance(cfg.output_root, provenance_dir) is None:
         raise ValueError("Missing extraction provenance")
-    api = HfApi()
-    api.whoami()
-    api.create_repo(repo_id=repo_id, repo_type="model", exist_ok=True, private=private)
+    if not os.environ.get("SPECULATORS_CHECKPOINT_BACKUP_DIR"):
+        # Directory backups never touch the Hub; do not create an empty repo.
+        api = HfApi()
+        api.whoami()
+        api.create_repo(repo_id=repo_id, repo_type="model", exist_ok=True,
+                        private=private)
     cfg.output_root.mkdir(parents=True, exist_ok=True)
     with FileLock(str(cfg.output_root / ".campaign.lock"), timeout=0):
         return run_one(cfg, job, local_inputs=inputs)

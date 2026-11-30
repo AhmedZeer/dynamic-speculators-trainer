@@ -12,10 +12,13 @@ mkdir -p "$LOGS" /content/logs
 touch /content/queue.txt
 ts() { date -u +%FT%TZ; }
 echo "SETUP $(ts)" > "$LOGS/QUEUE_STATUS"
+# A setup started earlier (before Drive was mounted) must finish first.
+while [ -f /content/setup.pid ] && kill -0 "$(cat /content/setup.pid)" 2>/dev/null; do
+  sleep 15; done
 bash /content/setup.sh > /content/logs/setup.log 2>&1 || {
   cp /content/logs/setup.log "$LOGS/"; echo "FAILED:setup $(ts)" > "$LOGS/QUEUE_STATUS"; exit 1; }
 cp /content/logs/setup.log "$LOGS/"
-touch /content/.unpacked
+tar -xzf /content/repo.tar.gz -C /content/repo && touch /content/.unpacked
 idle_since=""
 while true; do
   next=""
