@@ -442,11 +442,11 @@ def o1_row(drafter, payload, row, *, static, domain_adapter, cuts, window, steps
                    window_from_chunks(tts[family], t, t + window))
             if t > 0:
                 adapter = fit(drafter, payload, row, static, family, end=lo, lo=p,
-                              hi=lo, steps=steps, lr=lrs[f"prefix_{family}"])
+                              hi=lo, steps=steps["prefix"], lr=lrs[f"prefix_{family}"])
                 record(t, f"prefix_{family}", "score",
                        score(drafter, payload, row, adapter, hi, lo, hi))
             adapter = fit(drafter, payload, row, static, family, end=hi, lo=lo, hi=hi,
-                          steps=steps, lr=lrs[f"hindsight_{family}"])
+                          steps=steps["hindsight"], lr=lrs[f"hindsight_{family}"])
             record(t, f"hindsight_{family}", "score",
                    score(drafter, payload, row, adapter, hi, lo, hi))
             record(t, f"hindsight_{family}", "next",
@@ -464,6 +464,12 @@ def calibrate(drafter, items, static, *, window, grid, checkpoints, chunk):
     table = {}
     for payload, row in items:
         p, length = row["prompt_length"], response_length(row)
+        for t in (512, 1024):  # unadapted start on the same windows: the baseline
+            if t + window <= length:
+                key = ("static", "start", 0, 0)
+                table.setdefault(key, {})
+                add_counts(table[key], score(drafter, payload, row, static,
+                                             p + t + window, p + t, p + t + window))
         for family, lrs in grid.items():
             for lr in lrs:
                 chunks = sequential(drafter, payload, row, static, family, chunk=chunk,

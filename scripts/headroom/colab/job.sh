@@ -7,7 +7,7 @@ set -a; source /root/.secrets.env; set +a
 export HF_HUB_ENABLE_HF_TRANSFER=0 TOKENIZERS_PARALLELISM=false
 cd /content/repo
 case "$JOB" in
-  o1)      python scripts/headroom/run.py --out "$DRIVE" --stages calibrate,domain,o1 ;;
+  o1|o1r)  python scripts/headroom/run.py --out "$DRIVE" --stages calibrate,domain,o1 ;;
   capacity) python scripts/headroom/run.py --out "$DRIVE" --stages capacity ;;
   refresh) python scripts/headroom/run.py --out "$DRIVE" --stages refresh ;;
   M1*|R*)

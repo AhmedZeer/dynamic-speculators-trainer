@@ -110,7 +110,8 @@ def test_o1_row_records_cover_adapters_and_cuts():
     drafter, r, p = StubDrafter(), row(length=5 + 40), payload(45)
     static = start_factors()
     records = hr.o1_row(drafter, p, r, static=static, domain_adapter=start_factors(3),
-                        cuts=[0, 16], window=16, steps=2,
+                        cuts=[0, 16], window=16,
+                        steps={"prefix": 2, "hindsight": 3},
                         lrs={f"{m}_{f}": 1e-2 for m in ("tts", "prefix", "hindsight")
                              for f in ("full", "core")}, chunk=8)
     seen = {(x["t"], x["adapter"], x["window"]) for x in records}

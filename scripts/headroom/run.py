@@ -223,13 +223,15 @@ def stage_calibrate(args, ctx):
         return json.loads(target.read_text())
     rows = ctx["selection"]["calibration"]
     store = payloads_for(ctx, rows)
-    grid = {"full": [3e-4, 1e-3, 3e-3], "core": [3e-3, 1e-2, 3e-2]}
+    # First pass (3e-4..3e-3 / 3e-3..3e-2) showed prefix and TTS fits hurting
+    # the next window more with every step/lr increase; extend the grid down.
+    grid = {"full": [3e-5, 1e-4, 3e-4, 1e-3], "core": [3e-4, 1e-3, 3e-3, 1e-2]}
     checkpoints = [5, 10, 20, 30]
     started = time.perf_counter()
     table = hr.calibrate(ctx["drafter"], [(store[r["key"]], r) for r in rows],
                          ctx["static"], window=WINDOW, grid=grid,
                          checkpoints=checkpoints, chunk=CHUNK)
-    choice = {}
+    choice = {"static": table.get("static|start|0|0")}
     for mode in ("prefix", "hindsight", "tts"):
         for family in grid:
             best = max((k for k in table if k.startswith(f"{mode}|{family}|")),
@@ -237,9 +239,9 @@ def stage_calibrate(args, ctx):
             _, _, lr, steps = best.split("|")
             choice[f"{mode}_{family}"] = {"lr": float(lr), "steps": int(steps),
                                           "tau": table[best]}
-    # One step budget for every prefix/hindsight fit keeps costs predictable:
-    # the largest chosen prefix budget (hindsight is an upper bound anyway).
-    steps = max(choice[f"prefix_{f}"]["steps"] for f in grid)
+    # One step budget per mode (the larger of the two families' choices).
+    steps = {mode: max(choice[f"{mode}_{f}"]["steps"] for f in grid)
+             for mode in ("prefix", "hindsight")}
     result = {"grid": grid, "checkpoints": checkpoints, "table": table,
               "choice": choice, "steps": steps,
               "seconds": time.perf_counter() - started,
