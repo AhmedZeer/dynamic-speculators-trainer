@@ -9,6 +9,9 @@ cd /content/repo
 case "$JOB" in
   o1|o1r|o1r2) python scripts/headroom/run.py --out "$DRIVE" --stages calibrate,domain,o1 ;;
   capacity) python scripts/headroom/run.py --out "$DRIVE" --stages capacity ;;
+  caplr)   for lr in 1e-3 3e-3; do
+             python scripts/headroom/run.py --out "$DRIVE" --stages capacity \
+               --capacity-plan 64:codes,64:generator --generator-lr $lr; done ;;
   refresh) python scripts/headroom/run.py --out "$DRIVE" --stages refresh ;;
   M1*|R*)
     rc=0

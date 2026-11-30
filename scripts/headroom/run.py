@@ -293,10 +293,15 @@ def stage_capacity(args, ctx):  # noqa: C901
     device = drafter.device
     out = args.out / "capacity"
     out.mkdir(parents=True, exist_ok=True)
-    plan = [(64, kind) for kind in ("static", "codes", "generator")]
-    plan += [(512, kind) for kind in ("static", "codes", "generator", "shuffled")]
+    if args.capacity_plan:
+        plan = [(int(n), kind) for n, kind in
+                (item.split(":") for item in args.capacity_plan.split(","))]
+    else:
+        plan = [(64, kind) for kind in ("static", "codes", "generator")]
+        plan += [(512, kind) for kind in ("static", "codes", "generator", "shuffled")]
+    tag = f"-lr{args.generator_lr:g}" if args.generator_lr != 3e-4 else ""
     for n, kind in plan:
-        target = out / f"n{n}-{kind}.json"
+        target = out / f"n{n}-{kind}{tag if kind != 'static' else ''}.json"
         if target.exists():
             continue
         keys = [r["key"] for r in rows[:n]]
@@ -429,6 +434,8 @@ def main():
                         default={"64": 300, "512": 600})
     parser.add_argument("--static-lr", type=float, default=1e-4)
     parser.add_argument("--generator-lr", type=float, default=3e-4)
+    parser.add_argument("--capacity-plan", default="",
+                        help="comma list of N:kind, e.g. 64:codes,64:generator")
     parser.add_argument("--refresh-updates", type=int, default=1500)
     parser.add_argument("--refresh-arms", default="prefix,prompt,null")
     args = parser.parse_args()
