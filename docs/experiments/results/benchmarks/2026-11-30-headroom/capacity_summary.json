@@ -1,0 +1,123 @@
+{
+ "n512-codes.json": {
+  "n": 512,
+  "kind": "codes",
+  "lr": 0.0003,
+  "updates": 600,
+  "batch_size": 16,
+  "start_tau": 2.8376540898849045,
+  "tau": 2.8518348381525063,
+  "seconds": 382.83937723400004,
+  "final_loss": 2.6704342737793922
+ },
+ "n512-generator.json": {
+  "n": 512,
+  "kind": "generator",
+  "lr": 0.0003,
+  "updates": 600,
+  "batch_size": 16,
+  "start_tau": 2.8376540898849045,
+  "tau": 2.8535735531571342,
+  "seconds": 385.40934611300054,
+  "final_loss": 2.5940836146473885
+ },
+ "n512-shuffled.json": {
+  "n": 512,
+  "kind": "shuffled",
+  "lr": 0.0003,
+  "updates": 600,
+  "batch_size": 16,
+  "start_tau": 2.8376540898849045,
+  "tau": 2.8468047379409662,
+  "seconds": 385.25227569800063,
+  "final_loss": 2.6478739753365517
+ },
+ "n512-static.json": {
+  "n": 512,
+  "kind": "static",
+  "lr": 0.0001,
+  "updates": 600,
+  "batch_size": 16,
+  "start_tau": 2.8376540898849045,
+  "tau": 2.9451075959106894,
+  "seconds": 292.5006316240001,
+  "final_loss": 2.107747808098793
+ },
+ "n64-codes-lr0.001.json": {
+  "n": 64,
+  "kind": "codes",
+  "lr": 0.001,
+  "updates": 300,
+  "batch_size": 16,
+  "start_tau": 2.858405875952122,
+  "tau": 2.97147034820457,
+  "seconds": 207.52470638400064,
+  "final_loss": 2.1910374984145164
+ },
+ "n64-codes-lr0.003.json": {
+  "n": 64,
+  "kind": "codes",
+  "lr": 0.003,
+  "updates": 300,
+  "batch_size": 16,
+  "start_tau": 2.8603271218715998,
+  "tau": 3.007327937976061,
+  "seconds": 207.79335708899998,
+  "final_loss": 2.0350018106400967
+ },
+ "n64-codes.json": {
+  "n": 64,
+  "kind": "codes",
+  "lr": 0.0003,
+  "updates": 300,
+  "batch_size": 16,
+  "start_tau": 2.859375,
+  "tau": 2.960537948857454,
+  "seconds": 196.39693348900028,
+  "final_loss": 2.2306195497512817
+ },
+ "n64-generator-lr0.001.json": {
+  "n": 64,
+  "kind": "generator",
+  "lr": 0.001,
+  "updates": 300,
+  "batch_size": 16,
+  "start_tau": 2.858405875952122,
+  "tau": 2.9815016322089227,
+  "seconds": 196.64374882999982,
+  "final_loss": 2.016052458435297
+ },
+ "n64-generator-lr0.003.json": {
+  "n": 64,
+  "kind": "generator",
+  "lr": 0.003,
+  "updates": 300,
+  "batch_size": 16,
+  "start_tau": 2.8603271218715998,
+  "tau": 2.9166213275299238,
+  "seconds": 197.5285261019999,
+  "final_loss": 2.346179984509945
+ },
+ "n64-generator.json": {
+  "n": 64,
+  "kind": "generator",
+  "lr": 0.0003,
+  "updates": 300,
+  "batch_size": 16,
+  "start_tau": 2.859375,
+  "tau": 3.016441104461371,
+  "seconds": 196.48640259199965,
+  "final_loss": 1.9966081511229277
+ },
+ "n64-static.json": {
+  "n": 64,
+  "kind": "static",
+  "lr": 0.0001,
+  "updates": 300,
+  "batch_size": 16,
+  "start_tau": 2.859375,
+  "tau": 3.2791757344940153,
+  "seconds": 168.83141990700005,
+  "final_loss": 1.2467280998826027
+ }
+}
