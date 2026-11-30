@@ -9,6 +9,7 @@ cd /content/repo
 case "$JOB" in
   o1)      python scripts/headroom/run.py --out "$DRIVE" --stages calibrate,domain,o1 ;;
   capacity) python scripts/headroom/run.py --out "$DRIVE" --stages capacity ;;
+  refresh) python scripts/headroom/run.py --out "$DRIVE" --stages refresh ;;
   M1*|R*)
     rc=0
     SPECULATORS_CHECKPOINT_BACKUP_DIR=$DRIVE/runs/checkpoints \

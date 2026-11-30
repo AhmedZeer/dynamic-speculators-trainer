@@ -9,6 +9,8 @@ extractor and runs the requested stages in order; every stage writes to
   calibrate  lr/steps per (mode, family) on calibration rows (never reported)
   o1         O1b: base/static/domain/prefix/hindsight/TTS-style per row and cut
   capacity   O2 free codes, O3 generator, O4 shuffled control, static baseline
+  refresh    generator reading prompt + response[0, t) vs prompt-only vs null,
+             trained on random windows and scored on the O1 rows
 
 Example (Colab):  python scripts/headroom/run.py --out /content/drive/.../headroom \
     --stages prepare,domain,calibrate,o1
@@ -347,8 +349,69 @@ def stage_capacity(args, ctx):  # noqa: C901
             f"{hr.mean_tau(scores):.4f}; final loss {history[-1]:.4f}")
 
 
+REFRESH_ARMS = {  # name: (reads response prefix, constant condition)
+    "prefix": (True, False), "prompt": (False, False), "null": (False, True)}
+
+
+def stage_refresh(args, ctx):
+    """Refresh generator (reads prompt + response[0, t)) vs prompt-only and
+    null-condition generators, all frozen-static cores from R01 trained on the
+    same random windows of R01's training rows, then scored on the O1 rows."""
+    from speculators.generator.compact import CompactLoRAGenerator  # noqa: PLC0415
+    from speculators.generator.config import Architecture  # noqa: PLC0415
+
+    out = args.out / "refresh"
+    out.mkdir(parents=True, exist_ok=True)
+    drafter = ctx["drafter"]
+    arms = [a for a in args.refresh_arms.split(",") if a]
+    train_rows = None
+    for name in arms:
+        prefix, constant = REFRESH_ARMS[name]
+        final = out / f"{name}.json"
+        if final.exists():
+            continue
+        torch.manual_seed(42)
+        generator = CompactLoRAGenerator(
+            3 * 4096, drafter.shapes, 32,
+            Architecture(kind="core", freeze_static=True,
+                         constant_condition=constant), 8).to(drafter.device)
+        generator.load_static({k: tuple(t.cpu() for t in v)
+                               for k, v in ctx["static"].items()})
+        if train_rows is None:
+            train_rows = {r["key"]: r for d in hr.DOMAINS for r in domain_rows(d)}
+        states = hr.StreamingStates(ctx["extractor"], train_rows,
+                                    capacity_gib=args.ram_gib)
+        started = time.perf_counter()
+        history = hr.train_refresh(
+            drafter, states, train_rows, sorted(train_rows), generator,
+            prefix=prefix, updates=args.refresh_updates, batch_size=16, lr=1e-4,
+            seed=42, window=WINDOW, log=log, checkpoint=out / f"{name}.pt")
+        states.close()
+        seconds = time.perf_counter() - started
+        records = out / f"{name}.records.jsonl"
+        records.unlink(missing_ok=True)
+        rows = ctx["selection"]["o1"]
+        for position in range(0, len(rows), 16):
+            block = rows[position:position + 16]
+            store = payloads_for(ctx, block)
+            with records.open("a") as handle:
+                for row in block:
+                    for item in hr.refresh_records(
+                            drafter, store[row["key"]], row, generator,
+                            name=f"gen_{name}", prefix=prefix, cuts=row["cuts"],
+                            window=WINDOW):
+                        handle.write(json.dumps({**item, "set": row["set"]}) + "\n")
+        write_json(final, {"arm": name, "prefix": prefix, "constant": constant,
+                           "updates": args.refresh_updates, "batch_size": 16,
+                           "lr": 1e-4, "warmup": 100, "window": WINDOW,
+                           "cut_granularity": 128, "p_zero": 0.25,
+                           "history": history, "train_seconds": seconds,
+                           "start": f"{R01_REPO}/{R01_STEP}"})
+        log(f"refresh {name}: done; final loss {history[-1]:.4f}")
+
+
 STAGES = {"domain": stage_domain, "calibrate": stage_calibrate, "o1": stage_o1,
-          "capacity": stage_capacity}
+          "capacity": stage_capacity, "refresh": stage_refresh}
 
 
 def main():
@@ -364,6 +427,8 @@ def main():
                         default={"64": 300, "512": 600})
     parser.add_argument("--static-lr", type=float, default=1e-4)
     parser.add_argument("--generator-lr", type=float, default=3e-4)
+    parser.add_argument("--refresh-updates", type=int, default=1500)
+    parser.add_argument("--refresh-arms", default="prefix,prompt,null")
     args = parser.parse_args()
     args.out = args.out.resolve()
     args.local.mkdir(parents=True, exist_ok=True)

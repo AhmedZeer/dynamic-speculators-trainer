@@ -710,3 +710,134 @@ def mean_tau(records):
     for r in records:
         add_counts(total, {k: v for k, v in r.items() if k.endswith(("_sum", "_total"))})
     return tau(total) if total else math.nan
+
+
+# ------------------------------------------------------------ refresh generator
+
+
+def cut_summary(payload, row, t, *, prefix=True):
+    """What a generator reads at cut t (in response tokens).
+
+    prefix=True: the target states of the last committed token, i.e. the
+    prompt plus response[0, t) (the refresh generator); prefix=False: always
+    the last prompt token (a prompt-only generator). Returns (vector, length).
+    """
+    p = row["prompt_length"]
+    position = p + t - 1 if prefix else p - 1
+    vector = payload["hidden_states"][position, :-1].flatten().float()
+    return vector, (p + t if prefix else p)
+
+
+def sample_cut(row, rng, *, granularity=128, p_zero=0.25, min_scored=64):
+    """Cut t: 0 with probability p_zero, else a multiple of ``granularity``
+    that leaves at least ``min_scored`` response tokens to score."""
+    top = (response_length(row) - min_scored) // granularity
+    if top < 1 or rng.random() < p_zero:
+        return 0
+    return granularity * rng.randint(1, top)
+
+
+def generator_factors(generator, summaries):
+    """Per-sample factors from singleton contexts [(vector, length)]."""
+    device = next(generator.parameters()).device
+    contexts = [(v.unsqueeze(0).to(device), torch.tensor([n], device=device))
+                for v, n in summaries]
+    return generator.forward_cohorts(contexts)
+
+
+def train_refresh(drafter, states, rows, keys, generator, *, prefix, updates,
+                  batch_size, lr, seed, window, granularity=128, p_zero=0.25,
+                  warmup=100, weight_decay=0.01, clip=0.85, log=print,
+                  checkpoint=None, checkpoint_every=250):
+    """Train a generator whose adapter is used on [t, t + window) after reading
+    the prompt (and, with ``prefix``, response[0, t)). Same drafter loss, noise
+    and dropout as the R-run trainer; one adapter per sample (singleton
+    conditioning). Resumable from ``checkpoint``.
+    """
+    params = [p for p in generator.parameters() if p.requires_grad]
+    optimizer = torch.optim.AdamW(params, lr=lr, weight_decay=weight_decay)
+    progress, history = 0, []
+    if checkpoint is not None and Path(checkpoint).exists():
+        saved = torch.load(checkpoint, map_location="cpu", weights_only=False)
+        generator.load_state_dict(saved["model"])
+        optimizer.load_state_dict(saved["optimizer"])
+        progress, history = saved["progress"], saved["history"]
+    rng = random.Random(seed)
+    plan = []
+    while len(plan) < updates * batch_size:
+        block = list(keys)
+        rng.shuffle(block)
+        plan.extend((k, sample_cut(rows[k], rng, granularity=granularity,
+                                   p_zero=p_zero)) for k in block)
+    started = time.perf_counter()
+    for update in range(progress, updates):
+        for group in optimizer.param_groups:
+            group["lr"] = lr * min(1.0, (update + 1) / max(warmup, 1))
+        chosen = plan[update * batch_size:(update + 1) * batch_size]
+        states.prefetch([k for k, _ in plan[(update + 1) * batch_size:
+                                             (update + 3) * batch_size]])
+        torch.manual_seed(seed * 100003 + update)
+        drafter.train(True)
+        generator.train()
+        optimizer.zero_grad(set_to_none=True)
+        payloads = [states.get(k) for k, _ in chosen]
+        factors = generator_factors(generator, [
+            cut_summary(payload, rows[k], t, prefix=prefix)
+            for payload, (k, t) in zip(payloads, chosen, strict=True)])
+        leaves = {n: tuple(v.detach().requires_grad_(True) for v in pair)
+                  for n, pair in factors.items()}
+        value = 0.0
+        for position, (payload, (key, t)) in enumerate(
+                zip(payloads, chosen, strict=True)):
+            row = rows[key]
+            p = row["prompt_length"]
+            end = min(p + t + window, len(row["input_ids"]))
+            batch = drafter.batch([(payload, row, end, p + t, end)], noise=True)
+            loss, _ = drafter.forward(batch, {n: tuple(v[position] for v in pair)
+                                              for n, pair in leaves.items()})
+            (loss / batch_size).backward()
+            value += float(loss.detach()) / batch_size
+        kept = [(v, leaf.grad) for n, pair in factors.items()
+                for v, leaf in zip(pair, leaves[n], strict=True)
+                if leaf.grad is not None and v.requires_grad]
+        torch.autograd.backward([v for v, _ in kept], [g for _, g in kept])
+        torch.nn.utils.clip_grad_norm_(params, clip)
+        optimizer.step()
+        history.append(value)
+        progress = update + 1
+        if progress == 1 or progress % 25 == 0:
+            log(f"refresh(prefix={prefix}) update {progress}/{updates} "
+                f"loss={value:.4f} elapsed={time.perf_counter() - started:.0f}s")
+        if checkpoint is not None and (progress % checkpoint_every == 0
+                                       or progress == updates):
+            pending = Path(str(checkpoint) + ".pending")
+            torch.save({"model": generator.state_dict(),
+                        "optimizer": optimizer.state_dict(),
+                        "progress": progress, "history": history}, pending)
+            pending.replace(checkpoint)
+    drafter.train(False)
+    generator.eval()
+    return history
+
+
+@torch.no_grad()
+def refresh_records(drafter, payload, row, generator, *, name, prefix, cuts, window):
+    """O1-style records for a generator: its adapter at cut t, scored on
+    [t, t + window) and on the following window."""
+    p, length = row["prompt_length"], response_length(row)
+    drafter.train(False)
+    generator.eval()
+    records = []
+    for t in cuts:
+        factors = generator_factors(generator, [cut_summary(payload, row, t,
+                                                            prefix=prefix)])
+        factors = {n: tuple(v[0] for v in pair) for n, pair in factors.items()}
+        lo, hi = p + t, p + t + window
+        nxt_hi = min(p + t + 2 * window, p + length)
+        for which, (end, a, b) in (("score", (hi, lo, hi)),
+                                   ("next", (nxt_hi, hi, nxt_hi))):
+            c = score(drafter, payload, row, factors, end, a, b)
+            if c is not None:
+                records.append({"key": row["key"], "domain": row["domain"], "t": t,
+                                "adapter": name, "window": which, **c})
+    return records

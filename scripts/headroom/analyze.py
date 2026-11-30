@@ -100,7 +100,10 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     records = args.root / "o1" / "records.jsonl"
     if records.exists():
-        rows = o1_summary(load_o1(records))
+        table = load_o1(records)
+        for extra in sorted((args.root / "refresh").glob("*.records.jsonl")):
+            table.update(load_o1(extra))
+        rows = o1_summary(table)
         (out / "o1_summary.json").write_text(json.dumps(rows, indent=1))
         (out / "o1_summary.md").write_text(o1_markdown(rows) + "\n")
         print(o1_markdown([r for r in rows if r["group"].endswith("/all")

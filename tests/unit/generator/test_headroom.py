@@ -198,3 +198,62 @@ def test_memorise_static_baseline_lowers_loss():
                              start=start_factors(), updates=30, batch_size=2,
                              lr=1e-2, seed=0, log=lambda *_: None)
     assert history[-1] < history[0]
+
+
+class DictStates:
+    def __init__(self, payloads):
+        self.payloads = payloads
+
+    def prefetch(self, keys):
+        pass
+
+    def get(self, key):
+        return self.payloads[key]
+
+
+def test_cut_summary_reads_prefix_or_prompt_only():
+    r = row(length=30, prompt=5)
+    states = torch.arange(30 * 4 * 2, dtype=torch.float).view(30, 4, 2)
+    p = {"hidden_states": states}
+    vector, n = hr.cut_summary(p, r, 10, prefix=True)
+    torch.testing.assert_close(vector, states[14, :-1].flatten())
+    assert n == 15
+    vector, n = hr.cut_summary(p, r, 10, prefix=False)
+    torch.testing.assert_close(vector, states[4, :-1].flatten())
+    assert n == 5
+    import random as _random
+    rng = _random.Random(0)
+    cuts = {hr.sample_cut(r, rng, granularity=4, p_zero=0.3, min_scored=8)
+            for _ in range(200)}
+    assert 0 in cuts and max(cuts) <= 25 - 8 and all(c % 4 == 0 for c in cuts)
+
+
+@pytest.mark.parametrize("prefix", [True, False])
+def test_train_refresh_lowers_loss_and_resumes(tmp_path, prefix):
+    drafter = StubDrafter()
+    keys = [f"k{i}" for i in range(6)]
+    rows = {k: row(length=40, key=k) for k in keys}
+    payloads = {k: {"w": torch.rand(40), "hidden_states": torch.randn(40, 4, 3)}
+                for k in keys}
+    arch = Architecture(kind="core", freeze_static=True, encoder_hidden=8,
+                        example_dim=6, condition_dim=5, descriptor_dim=3,
+                        decoder_width=7, residual_blocks=1)
+    torch.manual_seed(0)
+    generator = CompactLoRAGenerator(9, SHAPES, RANK, arch, 8)
+    generator.load_static(start_factors())
+    ckpt = tmp_path / "g.pt"
+    history = hr.train_refresh(drafter, DictStates(payloads), rows, keys, generator,
+                               prefix=prefix, updates=30, batch_size=3, lr=1e-2,
+                               seed=0, window=16, granularity=4, warmup=1,
+                               log=lambda *_: None, checkpoint=ckpt,
+                               checkpoint_every=10)
+    assert history[-1] < history[0] and ckpt.exists()
+    again = hr.train_refresh(drafter, DictStates(payloads), rows, keys, generator,
+                             prefix=prefix, updates=30, batch_size=3, lr=1e-2,
+                             seed=0, window=16, granularity=4, warmup=1,
+                             log=lambda *_: None, checkpoint=ckpt)
+    assert again == history  # resumed at the end: nothing more to do
+    records = hr.refresh_records(drafter, payloads["k0"], rows["k0"], generator,
+                                 name="gen", prefix=prefix, cuts=[0, 8], window=16)
+    assert {(r["t"], r["window"]) for r in records} == {(0, "score"), (0, "next"),
+                                                        (8, "score"), (8, "next")}
