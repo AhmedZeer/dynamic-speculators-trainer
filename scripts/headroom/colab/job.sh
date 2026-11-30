@@ -13,6 +13,7 @@ case "$JOB" in
              python scripts/headroom/run.py --out "$DRIVE" --stages capacity \
                --capacity-plan 64:codes,64:generator --generator-lr $lr; done ;;
   refresh) python scripts/headroom/run.py --out "$DRIVE" --stages refresh ;;
+  refdyn)  python scripts/headroom/run.py --out "$DRIVE" --stages refresh --dynamic-rank 16 ;;
   M1*|R*)
     rc=0
     SPECULATORS_CHECKPOINT_BACKUP_DIR=$DRIVE/runs/checkpoints \

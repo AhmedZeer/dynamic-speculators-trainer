@@ -217,3 +217,23 @@ def test_freeze_static_core_trains_only_the_modulation():
                for h in generator.mod_heads.values())
     with pytest.raises(ValueError, match="freeze_static"):
         Architecture(freeze_static=True)
+
+
+def test_dynamic_pair_starts_static_and_widens_rank():
+    generator = build_generator(WIDTH, SHAPES, RANK, small(kind="core", freeze_static=True,
+                                                           dynamic_rank=3))
+    with torch.no_grad():
+        for b in generator.static_b.values():
+            b.normal_()
+    x, n = context()
+    factors = generator(x, n)
+    for name, (a, b) in factors.items():
+        assert a.shape == (RANK + 3, SHAPES[name][0])
+        assert b.shape == (SHAPES[name][1], RANK + 3)
+        dw = b @ a
+        torch.testing.assert_close(dw, generator.static_b[name] @ generator.static_a[name])
+    sum(((b @ a) ** 2).sum() for a, b in factors.values()).backward()
+    assert all(h["B"].weight.grad.abs().sum() > 0 for h in generator.dyn_heads.values())
+    assert "dyn_head" in component_groups(generator)
+    with pytest.raises(ValueError, match="dynamic_rank"):
+        Architecture(kind="gates", dynamic_rank=2)

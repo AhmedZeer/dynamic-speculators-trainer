@@ -136,6 +136,22 @@ class CompactLoRAGenerator(nn.Module):
         self.dynamic_gate = cfg.dynamic_gate
         if cfg.dynamic_gate:
             self.gates = nn.ParameterDict()
+        self.dynamic_rank = cfg.dynamic_rank
+        if cfg.dynamic_rank:
+            # Generated extra pair, original-generator init: A from a random
+            # bias (weights zero), B all zero, so dW starts exactly at static.
+            self.dyn_heads = nn.ModuleDict()
+            for name, (in_features, out_features) in shapes.items():
+                heads = nn.ModuleDict({
+                    "A": nn.Linear(cfg.decoder_width, cfg.dynamic_rank * in_features),
+                    "B": nn.Linear(cfg.decoder_width, out_features * cfg.dynamic_rank),
+                })
+                for head in heads.values():
+                    nn.init.zeros_(head.weight)
+                    nn.init.zeros_(head.bias)
+                nn.init.kaiming_uniform_(
+                    heads["A"].bias.view(cfg.dynamic_rank, in_features), a=math.sqrt(5))
+                self.dyn_heads[name] = heads
         for name, (in_features, out_features) in shapes.items():
             head = nn.Linear(cfg.decoder_width, width)
             nn.init.zeros_(head.bias)
@@ -157,6 +173,8 @@ class CompactLoRAGenerator(nn.Module):
     def fp32_static_(self):
         for module in (self.static_a, self.static_b, self.mod_heads):
             module.float()
+        if self.dynamic_rank:
+            self.dyn_heads.float()
         if self.dynamic_gate:
             self.gates.float()
         return self
@@ -209,6 +227,7 @@ class CompactLoRAGenerator(nn.Module):
         """Per-module modulation (M or s), float32, leading shape of condition."""
         leading = condition.shape[:-1]
         result = {}
+        self._decoded = {}
         for index, name in enumerate(self.shapes):
             descriptor = torch.cat(
                 [
@@ -219,6 +238,7 @@ class CompactLoRAGenerator(nn.Module):
                 dim=-1,
             )
             decoded = self.decoder(descriptor)
+            self._decoded[name] = decoded
             head = self.mod_heads[name]
             delta = functional.linear(decoded.float(), head.weight.float(),
                                       head.bias.float())
@@ -243,7 +263,19 @@ class CompactLoRAGenerator(nn.Module):
                 a_eff = mod.unsqueeze(-1) * a  # [*, r, 1] * [r, in]
             else:
                 a_eff = torch.matmul(mod, a)  # [*, r, r] @ [r, in]
-            result[name] = (a_eff, b.expand(*leading, *b.shape))
+            b_eff = b.expand(*leading, *b.shape)
+            if self.dynamic_rank:
+                in_features, out_features = self.shapes[name]
+                heads, decoded = self.dyn_heads[name], self._decoded[name].float()
+                a_dyn = functional.linear(decoded, heads["A"].weight.float(),
+                                          heads["A"].bias.float())
+                b_dyn = functional.linear(decoded, heads["B"].weight.float(),
+                                          heads["B"].bias.float())
+                a_eff = torch.cat([a_eff, a_dyn.view(*leading, self.dynamic_rank,
+                                                     in_features)], dim=-2)
+                b_eff = torch.cat([b_eff, b_dyn.view(*leading, out_features,
+                                                     self.dynamic_rank)], dim=-1)
+            result[name] = (a_eff, b_eff)
         return result
 
     def load_static(self, factors):
@@ -274,6 +306,8 @@ def component_groups(generator):
         add("condition", generator.feedback_encoder.parameters())
     if isinstance(generator, CompactLoRAGenerator):
         add("mod_head", generator.mod_heads.parameters())
+        if generator.dynamic_rank:
+            add("dyn_head", generator.dyn_heads.parameters())
         add("static_ab", [*generator.static_a.values(), *generator.static_b.values()])
         if generator.dynamic_gate:
             add("gate", generator.gates.values())

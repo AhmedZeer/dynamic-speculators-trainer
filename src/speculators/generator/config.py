@@ -49,6 +49,9 @@ class Architecture(Settings):
     # M1: keep the compact generator's static A/B fixed at their warm start
     # (static_init), so only the prompt-dependent modulation can lower the loss.
     freeze_static: bool = False
+    # Extra rank of a generated, zero-initialised dynamic A/B pair appended to
+    # the compact core's factors (widens the adapter beyond the static subspace).
+    dynamic_rank: int = Field(default=0, ge=0, le=64)
     # Prompt-token window for perceiver_core summaries (last K positions plus
     # the prompt mean). Zero keeps the original last-token summary.
     summary_tokens: int = Field(default=0, ge=0, le=256)
@@ -61,6 +64,8 @@ class Architecture(Settings):
     def compatible_kind(self):
         if (self.kind == "perceiver_core") != (self.summary_tokens > 0):
             raise ValueError("perceiver_core requires summary_tokens > 0 and only it")
+        if self.dynamic_rank and self.kind != "core":
+            raise ValueError("dynamic_rank applies to the core kind")
         if self.freeze_static and self.kind == "full":
             raise ValueError("freeze_static applies to core/gates/perceiver_core")
         if self.dynamic_gate and self.kind == "full":
@@ -88,6 +93,7 @@ ARCHITECTURE_DEFAULTS = {
     "condition_dropout": 0.0,
     "constant_condition": False,
     "freeze_static": False,
+    "dynamic_rank": 0,
     "summary_tokens": 0,
 }
 PERCEIVER_FIELDS = (

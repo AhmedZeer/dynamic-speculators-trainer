@@ -367,7 +367,8 @@ def stage_refresh(args, ctx):
     from speculators.generator.compact import CompactLoRAGenerator  # noqa: PLC0415
     from speculators.generator.config import Architecture  # noqa: PLC0415
 
-    out = args.out / "refresh"
+    out = args.out / ("refresh" + (f"-dyn{args.dynamic_rank}" if args.dynamic_rank
+                                   else ""))
     out.mkdir(parents=True, exist_ok=True)
     drafter = ctx["drafter"]
     arms = [a for a in args.refresh_arms.split(",") if a]
@@ -380,8 +381,8 @@ def stage_refresh(args, ctx):
         torch.manual_seed(42)
         generator = CompactLoRAGenerator(
             3 * 4096, drafter.shapes, 32,
-            Architecture(kind="core", freeze_static=True,
-                         constant_condition=constant), 8).to(drafter.device)
+            Architecture(kind="core", freeze_static=True, constant_condition=constant,
+                         dynamic_rank=args.dynamic_rank), 8).to(drafter.device)
         generator.load_static({k: tuple(t.cpu() for t in v)
                                for k, v in ctx["static"].items()})
         if train_rows is None:
@@ -405,13 +406,16 @@ def stage_refresh(args, ctx):
                 for row in block:
                     for item in hr.refresh_records(
                             drafter, store[row["key"]], row, generator,
-                            name=f"gen_{name}", prefix=prefix, cuts=row["cuts"],
+                            name=f"gen_{name}" + (f"_dyn{args.dynamic_rank}"
+                                                  if args.dynamic_rank else ""),
+                            prefix=prefix, cuts=row["cuts"],
                             window=WINDOW):
                         handle.write(json.dumps({**item, "set": row["set"]}) + "\n")
         write_json(final, {"arm": name, "prefix": prefix, "constant": constant,
                            "updates": args.refresh_updates, "batch_size": 16,
                            "lr": 1e-4, "warmup": 100, "window": WINDOW,
                            "cut_granularity": 128, "p_zero": 0.25,
+                           "dynamic_rank": args.dynamic_rank,
                            "history": history, "train_seconds": seconds,
                            "start": f"{R01_REPO}/{R01_STEP}"})
         log(f"refresh {name}: done; final loss {history[-1]:.4f}")
@@ -438,6 +442,7 @@ def main():
                         help="comma list of N:kind, e.g. 64:codes,64:generator")
     parser.add_argument("--refresh-updates", type=int, default=1500)
     parser.add_argument("--refresh-arms", default="prefix,prompt,null")
+    parser.add_argument("--dynamic-rank", type=int, default=0)
     args = parser.parse_args()
     args.out = args.out.resolve()
     args.local.mkdir(parents=True, exist_ok=True)

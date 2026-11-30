@@ -101,7 +101,7 @@ def main():
     records = args.root / "o1" / "records.jsonl"
     if records.exists():
         table = load_o1(records)
-        for extra in sorted((args.root / "refresh").glob("*.records.jsonl")):
+        for extra in sorted(args.root.glob("refresh*/*.records.jsonl")):
             table.update(load_o1(extra))
         rows = o1_summary(table)
         (out / "o1_summary.json").write_text(json.dumps(rows, indent=1))
