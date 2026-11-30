@@ -149,8 +149,9 @@ class CompactLoRAGenerator(nn.Module):
             self.mod_heads[name] = head
             a = torch.empty(rank, in_features)
             nn.init.kaiming_uniform_(a, a=math.sqrt(5))
-            self.static_a[name] = nn.Parameter(a)
-            self.static_b[name] = nn.Parameter(torch.zeros(out_features, rank))
+            self.static_a[name] = nn.Parameter(a, requires_grad=not cfg.freeze_static)
+            self.static_b[name] = nn.Parameter(torch.zeros(out_features, rank),
+                                               requires_grad=not cfg.freeze_static)
 
     # Keep static factors/heads/gates in float32 after a dtype cast.
     def fp32_static_(self):

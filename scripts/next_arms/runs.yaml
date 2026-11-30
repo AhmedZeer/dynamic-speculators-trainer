@@ -65,3 +65,14 @@ runs:
         hub_upload_interval: 1000}
   R14: {data: new, subsets: 6, updates: 6000, arm: generator, wave: w1-data,
         hub_upload_interval: 1000}
+
+  # ---- Arm 1 (plan "Beyond Domain Routing"): frozen-static core from R01 ----
+  # M1: R01's final A/B frozen; only the prompt-conditioned 32x32 core M(x)
+  # learns (dW = B (I + M(x)) A, M = 0 at update 0). M1n: same parameters and
+  # steps with a constant learned condition, i.e. only a shared core shift.
+  M1: {data: new, subsets: 1, updates: 1500, arm: generator, wave: arm1,
+       architecture: {kind: core, freeze_static: true},
+       static_init: {run: R01, step: 1500}}
+  M1n: {data: new, subsets: 1, updates: 1500, arm: generator, wave: arm1,
+        architecture: {kind: core, freeze_static: true, constant_condition: true},
+        static_init: {run: R01, step: 1500}}

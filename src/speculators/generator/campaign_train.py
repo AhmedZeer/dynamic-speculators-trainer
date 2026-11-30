@@ -358,6 +358,8 @@ def static_warm_start(runtime, generator, job):
     """
     source = job.get("static_init") or getattr(runtime.cfg, "static_init", None)
     if source is None:
+        if getattr(runtime.cfg.architecture, "freeze_static", False):
+            raise ValueError("freeze_static requires a static_init checkpoint")
         return
     if not hasattr(generator, "load_static"):
         raise ValueError("Static warm start requires a compact generator kind")

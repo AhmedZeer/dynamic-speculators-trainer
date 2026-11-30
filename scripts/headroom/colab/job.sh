@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# One queue job on this VM. Secrets come from /root/.secrets.env.
+set -euo pipefail
+JOB=$1
+DRIVE=${DRIVE:-/content/drive/MyDrive/dynspec-eagle3-v2/headroom}
+set -a; source /root/.secrets.env; set +a
+export HF_HUB_ENABLE_HF_TRANSFER=0 TOKENIZERS_PARALLELISM=false
+cd /content/repo
+case "$JOB" in
+  o1)      python scripts/headroom/run.py --out "$DRIVE" --stages calibrate,domain,o1 ;;
+  capacity) python scripts/headroom/run.py --out "$DRIVE" --stages capacity ;;
+  M1*|R*)
+    rc=0
+    SPECULATORS_CHECKPOINT_BACKUP_DIR=$DRIVE/runs/checkpoints \
+      python scripts/next_arms/train_run.py "$JOB" --output-root /content/runs || rc=$?
+    root=/content/runs/$JOB; dest=$DRIVE/runs/$JOB
+    mkdir -p "$dest"; cp -a "$root/launcher/." "$dest/launcher/" 2>/dev/null || true
+    for run in "$root"/pretraining/*/; do
+      name=$(basename "$run"); mkdir -p "$dest/$name"
+      for f in metrics.json timing.json result.json resolved_experiment.json \
+               configuration.json train_command.txt speculators.patch \
+               hub_checkpoints.json dynamics.jsonl; do
+        [ -f "$run/$f" ] && cp "$run/$f" "$dest/$name/"
+      done
+    done
+    exit $rc ;;
+  *) echo "unknown job $JOB"; exit 2 ;;
+esac

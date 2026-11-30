@@ -46,6 +46,9 @@ class Architecture(Settings):
     # Always use the learned null condition (R05n: extra parameters and steps
     # of the gated arm without any prompt information).
     constant_condition: bool = False
+    # M1: keep the compact generator's static A/B fixed at their warm start
+    # (static_init), so only the prompt-dependent modulation can lower the loss.
+    freeze_static: bool = False
     # Prompt-token window for perceiver_core summaries (last K positions plus
     # the prompt mean). Zero keeps the original last-token summary.
     summary_tokens: int = Field(default=0, ge=0, le=256)
@@ -58,6 +61,8 @@ class Architecture(Settings):
     def compatible_kind(self):
         if (self.kind == "perceiver_core") != (self.summary_tokens > 0):
             raise ValueError("perceiver_core requires summary_tokens > 0 and only it")
+        if self.freeze_static and self.kind == "full":
+            raise ValueError("freeze_static applies to core/gates/perceiver_core")
         if self.dynamic_gate and self.kind == "full":
             raise ValueError("dynamic_gate applies to core/gates/perceiver_core")
         if self.perceiver_width % self.perceiver_heads:
@@ -82,6 +87,7 @@ ARCHITECTURE_DEFAULTS = {
     "dynamic_gate": False,
     "condition_dropout": 0.0,
     "constant_condition": False,
+    "freeze_static": False,
     "summary_tokens": 0,
 }
 PERCEIVER_FIELDS = (

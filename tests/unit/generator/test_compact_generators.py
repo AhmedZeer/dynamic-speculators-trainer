@@ -198,3 +198,22 @@ def test_dynamics_lca_tracks_quadratic_loss_change():
     # LCA for update t is logged at t+1 and approximates L_{t+1} - L_t.
     for index, value in enumerate(lcas):
         assert value == pytest.approx(losses[index + 1] - losses[index], rel=1e-2)
+
+
+def test_freeze_static_core_trains_only_the_modulation():
+    generator = build_generator(WIDTH, SHAPES, RANK, small(kind="core",
+                                                           freeze_static=True))
+    assert Architecture(kind="core", freeze_static=True).model_dump()["freeze_static"]
+    assert "freeze_static" not in Architecture(kind="core").model_dump()
+    generator.load_static({n: (torch.randn(RANK, i), torch.randn(o, RANK))
+                           for n, (i, o) in SHAPES.items()})
+    assert not any(p.requires_grad for p in generator.static_a.values())
+    assert "static_ab" not in component_groups(generator)
+    factors = generator(*context())
+    for name, (a, _) in factors.items():  # zero head: starts exactly at static
+        torch.testing.assert_close(a, generator.static_a[name])
+    sum(a.sum() + b.sum() for a, b in factors.values()).backward()
+    assert all(h.weight.grad is not None and h.weight.grad.abs().sum() > 0
+               for h in generator.mod_heads.values())
+    with pytest.raises(ValueError, match="freeze_static"):
+        Architecture(freeze_static=True)
