@@ -253,7 +253,7 @@ def stage_calibrate(args, ctx):
 
 def stage_o1(args, ctx):
     calibration = json.loads((args.out / "calibration.json").read_text())
-    lrs = {k: v["lr"] for k, v in calibration["choice"].items()}
+    lrs = {k: v["lr"] for k, v in calibration["choice"].items() if isinstance(v, dict)}
     steps = calibration["steps"]
     domains = {d: load_factors(args.out / "domain" / f"{d}.pt", "cuda")
                for d in hr.DOMAINS}
