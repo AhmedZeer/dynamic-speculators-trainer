@@ -1,0 +1,54 @@
+{
+ "repo": "azeeer/eagle3-qwen3-8b-lora-bank-r32-packed-v1",
+ "release": "b0002",
+ "sources": [
+  "releases/b0002/chat/chat-00000/seed-42/epoch-01.safetensors:step-00000171",
+  "releases/b0002/chat/chat-00001/seed-43/epoch-01.safetensors:step-00000163",
+  "releases/b0002/chat/chat-00002/seed-44/epoch-01.safetensors:step-00000175",
+  "releases/b0002/chat/chat-00003/seed-45/epoch-01.safetensors:step-00000171",
+  "releases/b0002/chat/chat-00004/seed-46/epoch-01.safetensors:step-00000178",
+  "releases/b0002/code/code-00000/seed-52/epoch-01.safetensors:step-00000226",
+  "releases/b0002/code/code-00001/seed-53/epoch-01.safetensors:step-00000235",
+  "releases/b0002/code/code-00002/seed-54/epoch-01.safetensors:step-00000231",
+  "releases/b0002/code/code-00003/seed-55/epoch-01.safetensors:step-00000235",
+  "releases/b0002/code/code-00004/seed-56/epoch-01.safetensors:step-00000235",
+  "releases/b0002/math/math-00000/seed-47/epoch-01.safetensors:step-00000264",
+  "releases/b0002/math/math-00001/seed-48/epoch-01.safetensors:step-00000256",
+  "releases/b0002/math/math-00002/seed-49/epoch-01.safetensors:step-00000258",
+  "releases/b0002/math/math-00003/seed-50/epoch-01.safetensors:step-00000263",
+  "releases/b0002/math/math-00004/seed-51/epoch-01.safetensors:step-00000265",
+  "releases/b0002/stem/stem-00000/seed-57/epoch-01.safetensors:step-00000117",
+  "releases/b0002/stem/stem-00001/seed-58/epoch-01.safetensors:step-00000115",
+  "releases/b0002/stem/stem-00002/seed-59/epoch-01.safetensors:step-00000117",
+  "releases/b0002/stem/stem-00003/seed-60/epoch-01.safetensors:step-00000116",
+  "releases/b0002/stem/stem-00004/seed-61/epoch-01.safetensors:step-00000120"
+ ],
+ "modules": {
+  "v_proj": {
+   "rho_all": 2.4111660998240465,
+   "rho_within": {
+    "chat": 0.5255749067386555,
+    "code": 0.2999523359631817,
+    "math": 0.2447776298356468,
+    "stem": 0.2970879944887248
+   },
+   "domain_share": 0.6768750967587092,
+   "cos_same_domain": 0.6876933891541857,
+   "cos_cross_domain": 0.1471904101558457,
+   "mean_norm": 0.802189916720664
+  },
+  "o_proj": {
+   "rho_all": 2.1527065737191293,
+   "rho_within": {
+    "chat": 0.5747702191343923,
+    "code": 0.34127616594466437,
+    "math": 0.31304566128617045,
+    "stem": 0.3897810824493761
+   },
+   "domain_share": 0.6064477814308759,
+   "cos_same_domain": 0.6444335459120942,
+   "cos_cross_domain": 0.18676470054888256,
+   "mean_norm": 1.3583238977020928
+  }
+ }
+}
