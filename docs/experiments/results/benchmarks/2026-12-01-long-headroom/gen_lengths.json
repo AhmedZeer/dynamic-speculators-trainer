@@ -1,0 +1,1922 @@
+[
+ {
+  "uuid": "math-combinatorics-numinamath-25272",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 60,
+  "response_length": 11002,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-160322",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 56,
+  "response_length": 14837,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-90775",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 58,
+  "response_length": 19423,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-123583",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 61,
+  "response_length": 5361,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-174093",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 98,
+  "response_length": 12812,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-884137",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 41,
+  "response_length": 2093,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-53262",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 62,
+  "response_length": 8458,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-138245",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 87,
+  "response_length": 30000,
+  "finish_reason": "length"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-230478",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 93,
+  "response_length": 10573,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-42662",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 31,
+  "response_length": 3243,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-90290",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 112,
+  "response_length": 6240,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-177300",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 74,
+  "response_length": 21616,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-inequalities-numinamath-844501",
+  "family": "math",
+  "sub_domain": "inequalities",
+  "prompt_length": 34,
+  "response_length": 4424,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-194483",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 47,
+  "response_length": 1969,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-211307",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 203,
+  "response_length": 27006,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-78313",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 113,
+  "response_length": 7414,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-177748",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 142,
+  "response_length": 18955,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-210112",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 71,
+  "response_length": 8747,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-106245",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 147,
+  "response_length": 27159,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-160020",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 68,
+  "response_length": 6841,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-inequalities-numinamath-340512",
+  "family": "math",
+  "sub_domain": "inequalities",
+  "prompt_length": 64,
+  "response_length": 7118,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-853593",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 63,
+  "response_length": 2622,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-414951",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 38,
+  "response_length": 2473,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-836648",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 88,
+  "response_length": 2154,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-815137",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 54,
+  "response_length": 2567,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-187615",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 25,
+  "response_length": 3749,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-210687",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 51,
+  "response_length": 4748,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-843335",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 46,
+  "response_length": 3602,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-35670",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 77,
+  "response_length": 3226,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-816010",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 105,
+  "response_length": 3198,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-800457",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 79,
+  "response_length": 2226,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-705908",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 70,
+  "response_length": 12344,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-450127",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 47,
+  "response_length": 6384,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-215607",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 57,
+  "response_length": 4627,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-76498",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 124,
+  "response_length": 4278,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-115541",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 347,
+  "response_length": 17836,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-inequalities-numinamath-514550",
+  "family": "math",
+  "sub_domain": "inequalities",
+  "prompt_length": 138,
+  "response_length": 7767,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-213588",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 107,
+  "response_length": 22072,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-241629",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 260,
+  "response_length": 14539,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-830742",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 42,
+  "response_length": 6263,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-221024",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 181,
+  "response_length": 19505,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-386722",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 34,
+  "response_length": 2176,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-19963",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 54,
+  "response_length": 5662,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-220171",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 83,
+  "response_length": 6720,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-784409",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 52,
+  "response_length": 10988,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-212014",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 273,
+  "response_length": 30000,
+  "finish_reason": "length"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-12145",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 70,
+  "response_length": 19078,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-855402",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 60,
+  "response_length": 4048,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-111459",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 107,
+  "response_length": 15010,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-170867",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 124,
+  "response_length": 15512,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-inequalities-numinamath-786140",
+  "family": "math",
+  "sub_domain": "inequalities",
+  "prompt_length": 41,
+  "response_length": 5451,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-893248",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 98,
+  "response_length": 7392,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-720968",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 78,
+  "response_length": 8817,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-6796",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 144,
+  "response_length": 25993,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-154065",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 32,
+  "response_length": 4698,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-753764",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 49,
+  "response_length": 15561,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-inequalities-numinamath-459598",
+  "family": "math",
+  "sub_domain": "inequalities",
+  "prompt_length": 44,
+  "response_length": 10101,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-170248",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 161,
+  "response_length": 26449,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-267282",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 69,
+  "response_length": 3845,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-840944",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 276,
+  "response_length": 30000,
+  "finish_reason": "length"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-178782",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 75,
+  "response_length": 17766,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-70129",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 36,
+  "response_length": 9452,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-326104",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 87,
+  "response_length": 4267,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-inequalities-numinamath-7585",
+  "family": "math",
+  "sub_domain": "inequalities",
+  "prompt_length": 113,
+  "response_length": 5257,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-inequalities-numinamath-162850",
+  "family": "math",
+  "sub_domain": "inequalities",
+  "prompt_length": 44,
+  "response_length": 9248,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-inequalities-numinamath-318471",
+  "family": "math",
+  "sub_domain": "inequalities",
+  "prompt_length": 62,
+  "response_length": 4006,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-182307",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 97,
+  "response_length": 11634,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-841043",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 46,
+  "response_length": 5155,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-92604",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 56,
+  "response_length": 6552,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-124939",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 105,
+  "response_length": 9343,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-360472",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 24,
+  "response_length": 4536,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-153093",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 99,
+  "response_length": 15939,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-39038",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 63,
+  "response_length": 7757,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-263162",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 37,
+  "response_length": 5787,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-362290",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 29,
+  "response_length": 1954,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-212091",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 87,
+  "response_length": 30000,
+  "finish_reason": "length"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-187311",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 105,
+  "response_length": 29082,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-combinatorics-numinamath-213552",
+  "family": "math",
+  "sub_domain": "combinatorics",
+  "prompt_length": 168,
+  "response_length": 15347,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-number_theory-numinamath-779050",
+  "family": "math",
+  "sub_domain": "number_theory",
+  "prompt_length": 39,
+  "response_length": 2671,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "math-inequalities-numinamath-222516",
+  "family": "math",
+  "sub_domain": "inequalities",
+  "prompt_length": 66,
+  "response_length": 20094,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-479001",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 401,
+  "response_length": 12081,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-51017",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 342,
+  "response_length": 3198,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-331360",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 281,
+  "response_length": 2371,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-352726",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 195,
+  "response_length": 12150,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-413915",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 374,
+  "response_length": 3819,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-11917",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 114,
+  "response_length": 11418,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-368136",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 604,
+  "response_length": 30000,
+  "finish_reason": "length"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-284396",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 280,
+  "response_length": 3897,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-453503",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 650,
+  "response_length": 4685,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-105252",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 250,
+  "response_length": 4176,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-412619",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 898,
+  "response_length": 4070,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-389096",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 800,
+  "response_length": 12370,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-82108",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 411,
+  "response_length": 15744,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-121208",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 709,
+  "response_length": 26907,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-70337",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 262,
+  "response_length": 4007,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-386415",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 240,
+  "response_length": 12917,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-2954",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 183,
+  "response_length": 4390,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-400541",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 552,
+  "response_length": 13630,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-474452",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 241,
+  "response_length": 1663,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-134229",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 336,
+  "response_length": 6876,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-342698",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 411,
+  "response_length": 5851,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-13490",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 79,
+  "response_length": 3313,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-407963",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 480,
+  "response_length": 2530,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-83511",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 397,
+  "response_length": 3801,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-52212",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 121,
+  "response_length": 1607,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-16970",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 119,
+  "response_length": 4644,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-378704",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 447,
+  "response_length": 4883,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-407686",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 705,
+  "response_length": 3656,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-311244",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 281,
+  "response_length": 6695,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-103825",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 244,
+  "response_length": 3889,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-415901",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 102,
+  "response_length": 2536,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-81111",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 389,
+  "response_length": 13619,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-279875",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 152,
+  "response_length": 6110,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-482712",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 403,
+  "response_length": 3241,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-397477",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 180,
+  "response_length": 2399,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-379513",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 187,
+  "response_length": 6592,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-383252",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 326,
+  "response_length": 4388,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-413108",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 562,
+  "response_length": 6295,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-287231",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 336,
+  "response_length": 13102,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-353696",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 250,
+  "response_length": 6836,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-91257",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 425,
+  "response_length": 13646,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-126585",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 401,
+  "response_length": 11921,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-378589",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 188,
+  "response_length": 8506,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-130419",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 469,
+  "response_length": 6633,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-48369",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 420,
+  "response_length": 5273,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-138174",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 377,
+  "response_length": 4264,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-138815",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 614,
+  "response_length": 3560,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-346854",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 302,
+  "response_length": 5384,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-160430",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 484,
+  "response_length": 5727,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-392412",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 164,
+  "response_length": 5504,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-74877",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 491,
+  "response_length": 6441,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-139744",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 556,
+  "response_length": 4907,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-277675",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 182,
+  "response_length": 9050,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-105078",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 245,
+  "response_length": 8895,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-799",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 106,
+  "response_length": 4171,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-362050",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 237,
+  "response_length": 16220,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-122967",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 565,
+  "response_length": 2784,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-320681",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 147,
+  "response_length": 3343,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-114039",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 372,
+  "response_length": 6811,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-411396",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 236,
+  "response_length": 12409,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-3995",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 81,
+  "response_length": 9598,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-299814",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 97,
+  "response_length": 5426,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-280027",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 311,
+  "response_length": 5906,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-379826",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 521,
+  "response_length": 5440,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-381462",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 550,
+  "response_length": 6375,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-86018",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 224,
+  "response_length": 6727,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-309512",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 112,
+  "response_length": 1663,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-105287",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 499,
+  "response_length": 9781,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-2509",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 87,
+  "response_length": 1871,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-366020",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 280,
+  "response_length": 1749,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-277258",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 233,
+  "response_length": 5170,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-404510",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 529,
+  "response_length": 14225,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-10527",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 135,
+  "response_length": 2501,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-418143",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 177,
+  "response_length": 7581,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-139479",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 421,
+  "response_length": 20730,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-364107",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 121,
+  "response_length": 18421,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-366733",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 142,
+  "response_length": 10631,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-133132",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 398,
+  "response_length": 7876,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-54456",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 108,
+  "response_length": 6002,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "coding-kodcode-kodcode-338462",
+  "family": "code",
+  "sub_domain": "kodcode",
+  "prompt_length": 466,
+  "response_length": 10370,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-175118",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 41,
+  "response_length": 3133,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-247839",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 30,
+  "response_length": 2269,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-20283",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 51,
+  "response_length": 12647,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-250688",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 33,
+  "response_length": 2605,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-567236",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 129,
+  "response_length": 28434,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-533418",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 45,
+  "response_length": 9810,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-362020",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 130,
+  "response_length": 14331,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-536226",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 259,
+  "response_length": 3037,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-406062",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 81,
+  "response_length": 2805,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-140695",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 33,
+  "response_length": 7326,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-371728",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 41,
+  "response_length": 3199,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-22645",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 83,
+  "response_length": 7905,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-127825",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 52,
+  "response_length": 3253,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-74352",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 29,
+  "response_length": 6424,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-238026",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 64,
+  "response_length": 10878,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-344324",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 427,
+  "response_length": 21368,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-281580",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 71,
+  "response_length": 16091,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-224801",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 122,
+  "response_length": 12061,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-403979",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 25,
+  "response_length": 1645,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-598134",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 61,
+  "response_length": 12122,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-188927",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 85,
+  "response_length": 5840,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-71026",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 58,
+  "response_length": 7513,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-502576",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 150,
+  "response_length": 5013,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-234201",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 42,
+  "response_length": 2285,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-542466",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 24,
+  "response_length": 2474,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-500353",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 109,
+  "response_length": 5488,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-204339",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 216,
+  "response_length": 21355,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-468317",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 83,
+  "response_length": 7271,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-141970",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 85,
+  "response_length": 5434,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-482945",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 71,
+  "response_length": 3151,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-4713",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 101,
+  "response_length": 9771,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-162935",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 281,
+  "response_length": 16612,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-519612",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 179,
+  "response_length": 4262,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-57822",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 117,
+  "response_length": 6747,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-119876",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 48,
+  "response_length": 2415,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-86455",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 55,
+  "response_length": 3277,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-550397",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 109,
+  "response_length": 3226,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-245701",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 61,
+  "response_length": 2602,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-434483",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 59,
+  "response_length": 6773,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-178512",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 44,
+  "response_length": 3626,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-387556",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 174,
+  "response_length": 6878,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-59385",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 124,
+  "response_length": 8318,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-431193",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 24,
+  "response_length": 2166,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-64130",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 74,
+  "response_length": 9128,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-393052",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 60,
+  "response_length": 8879,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-90765",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 133,
+  "response_length": 6054,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-418784",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 45,
+  "response_length": 1865,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-443200",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 54,
+  "response_length": 4892,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-549188",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 116,
+  "response_length": 6389,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-365540",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 80,
+  "response_length": 10986,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-529686",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 175,
+  "response_length": 16611,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-68219",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 45,
+  "response_length": 4352,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-342250",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 119,
+  "response_length": 10145,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-299422",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 125,
+  "response_length": 19619,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-583692",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 77,
+  "response_length": 13923,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-4157",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 30,
+  "response_length": 3247,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-602402",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 47,
+  "response_length": 6955,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-526395",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 261,
+  "response_length": 12132,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-231647",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 93,
+  "response_length": 15833,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-577087",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 47,
+  "response_length": 6992,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-294144",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 52,
+  "response_length": 12608,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-544496",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 65,
+  "response_length": 6226,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-486985",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 163,
+  "response_length": 17500,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-565826",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 110,
+  "response_length": 9854,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-168182",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 49,
+  "response_length": 2322,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-177685",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 27,
+  "response_length": 3164,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-341742",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 39,
+  "response_length": 1102,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-43903",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 204,
+  "response_length": 11161,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-21334",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 25,
+  "response_length": 4943,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-12719",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 74,
+  "response_length": 4349,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-276365",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 20,
+  "response_length": 2068,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-221526",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 61,
+  "response_length": 5287,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-483586",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 73,
+  "response_length": 4163,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-136302",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 58,
+  "response_length": 4835,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-176385",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 149,
+  "response_length": 11271,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-537825",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 41,
+  "response_length": 2389,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-275337",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 50,
+  "response_length": 6404,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-250455",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 25,
+  "response_length": 5065,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-chemistry-textbookreasoning-600009",
+  "family": "stem",
+  "sub_domain": "chemistry",
+  "prompt_length": 21,
+  "response_length": 2170,
+  "finish_reason": "stop"
+ },
+ {
+  "uuid": "science-physics-textbookreasoning-564814",
+  "family": "stem",
+  "sub_domain": "physics",
+  "prompt_length": 99,
+  "response_length": 12772,
+  "finish_reason": "stop"
+ }
+]

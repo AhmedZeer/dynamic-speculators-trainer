@@ -1,0 +1,27 @@
+{
+ "argv": [
+  "scripts/headroom/generate_long.py",
+  "--out",
+  "/content/out/long/gen",
+  "--part",
+  "0/1"
+ ],
+ "git_sha": null,
+ "vllm": "0.31.0",
+ "target": "Qwen/Qwen3-8B",
+ "target_revision": "b968826d9c46dd6066d109eabc6255188de91218",
+ "source": "azeeer/dyn-spec-eagle3-newdata-source-v1",
+ "skipped_rows_per_category": 6600,
+ "sampling": {
+  "temperature": 0.6,
+  "top_p": 0.95,
+  "top_k": 20,
+  "max_tokens": 30000,
+  "seed": 0,
+  "thinking": true
+ },
+ "max_model_len": 32768,
+ "seconds": 2037.313078635,
+ "prompts": 240,
+ "generated_tokens": 2076162
+}
