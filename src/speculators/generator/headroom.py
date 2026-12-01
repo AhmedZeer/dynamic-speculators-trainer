@@ -528,7 +528,7 @@ def pack(keys, rows, budget):
 
 def train_static(drafter, states, rows, keys, start, *, updates, lr, seed,
                  episodes_per_update=4, budget=8192, warmup=20, weight_decay=0.01,
-                 log=print, clip=0.85, optimizer_state=None):
+                 log=print, clip=0.85, optimizer_state=None, cohort_high=8):
     """Continue a static LoRA on ``keys`` with the next-arms recipe.
 
     Same loss, noise, dropout, clip and episode structure as the R-run trainer
@@ -544,7 +544,7 @@ def train_static(drafter, states, rows, keys, start, *, updates, lr, seed,
     rng = random.Random(seed)
     schedule = []
     while len(schedule) < updates * episodes_per_update:
-        schedule.extend(cohorts(keys, rng))
+        schedule.extend(cohorts(keys, rng, high=cohort_high))
     drafter.train(True)
     started = time.perf_counter()
     history = []

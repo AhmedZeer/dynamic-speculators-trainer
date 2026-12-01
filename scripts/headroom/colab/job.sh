@@ -3,6 +3,7 @@
 set -euo pipefail
 JOB=$1
 DRIVE=${DRIVE:-/content/drive/MyDrive/dynspec-eagle3-v2/headroom}
+LONG=${LONG:-/content/out/long}
 set -a; source /root/.secrets.env; set +a
 export HF_HUB_ENABLE_HF_TRANSFER=0 TOKENIZERS_PARALLELISM=false
 cd /content/repo
@@ -29,5 +30,12 @@ case "$JOB" in
       done
     done
     exit $rc ;;
+  # Long-horizon sweep: all outputs node-local in $LONG (not Drive).
+  lgen0|lgen1) python scripts/headroom/generate_long.py --out "$LONG/gen" \
+             --part "${JOB#lgen}/2" ;;
+  lA)      python scripts/headroom/long.py --out "$LONG" --stages static_long,sweep \
+             --sweep "static_long@all;base,static,prefix_full,tts_full@0/3" ;;
+  lB)      python scripts/headroom/long.py --out "$LONG" --stages calib,sweep \
+             --sweep "domain,gen_prompt,gen_prefix@all;base,static,prefix_full,tts_full@1/3,2/3" ;;
   *) echo "unknown job $JOB"; exit 2 ;;
 esac
