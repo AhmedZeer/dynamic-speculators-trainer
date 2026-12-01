@@ -32,6 +32,8 @@ case "$JOB" in
     exit $rc ;;
   # Long-horizon sweep: all outputs node-local in $LONG (not Drive).
   lgen)    python scripts/headroom/generate_long.py --out "$LONG/gen" --part 0/1 ;;
+  lgenB)   python scripts/headroom/generate_long.py --out "$LONG/gen" --tag more \
+             --counts math:450,code:150,stem:400 --seed 1 --exclude "$LONG/gen/part0of1.jsonl" ;;
   lgen0|lgen1) python scripts/headroom/generate_long.py --out "$LONG/gen" \
              --part "${JOB#lgen}/2" ;;
   lA)      python scripts/headroom/long.py --out "$LONG" --stages static_long,sweep \
