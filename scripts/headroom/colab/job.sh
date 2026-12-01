@@ -31,11 +31,14 @@ case "$JOB" in
     done
     exit $rc ;;
   # Long-horizon sweep: all outputs node-local in $LONG (not Drive).
+  lgen)    python scripts/headroom/generate_long.py --out "$LONG/gen" --part 0/1 ;;
   lgen0|lgen1) python scripts/headroom/generate_long.py --out "$LONG/gen" \
              --part "${JOB#lgen}/2" ;;
   lA)      python scripts/headroom/long.py --out "$LONG" --stages static_long,sweep \
              --sweep "static_long@all;base,static,prefix_full,tts_full@0/3" ;;
   lB)      python scripts/headroom/long.py --out "$LONG" --stages calib,sweep \
-             --sweep "domain,gen_prompt,gen_prefix@all;base,static,prefix_full,tts_full@1/3,2/3" ;;
+             --sweep "domain@all;base,static,prefix_full,tts_full@1/3,2/3" ;;
+  lS)      python scripts/headroom/long.py --out "$LONG" --stages calib,static_long,sweep \
+             --sweep "base,static,domain,static_long,prefix_full,tts_full@all" ;;
   *) echo "unknown job $JOB"; exit 2 ;;
 esac
