@@ -38,7 +38,9 @@ case "$JOB" in
              --sweep "static_long@all;base,static,prefix_full,tts_full@0/3" ;;
   lB)      python scripts/headroom/long.py --out "$LONG" --stages calib,sweep \
              --sweep "domain@all;base,static,prefix_full,tts_full@1/3,2/3" ;;
-  lS)      python scripts/headroom/long.py --out "$LONG" --stages calib,static_long,sweep \
+  lS)      [ -f "$LONG/selection.json" ] || python scripts/headroom/select_long.py \
+             "$LONG"/gen/part*.jsonl --out "$LONG/selection.json"
+           python scripts/headroom/long.py --out "$LONG" --stages calib,static_long,sweep \
              --sweep "base,static,domain,static_long,prefix_full,tts_full@all" ;;
   *) echo "unknown job $JOB"; exit 2 ;;
 esac
