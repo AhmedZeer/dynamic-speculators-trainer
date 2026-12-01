@@ -301,6 +301,10 @@ def stage_capacity(args, ctx):  # noqa: C901
         plan = [(64, kind) for kind in ("static", "codes", "generator")]
         plan += [(512, kind) for kind in ("static", "codes", "generator", "shuffled")]
     tag = f"-lr{args.generator_lr:g}" if args.generator_lr != 3e-4 else ""
+    if args.dynamic_rank:
+        tag += f"-dyn{args.dynamic_rank}"
+    if args.condition_dim != 64:
+        tag += f"-c{args.condition_dim}"
     for n, kind in plan:
         target = out / f"n{n}-{kind}{tag if kind != 'static' else ''}.json"
         if target.exists():
@@ -319,12 +323,15 @@ def stage_capacity(args, ctx):  # noqa: C901
         else:
             torch.manual_seed(n)
             generator = CompactLoRAGenerator(
-                3 * 4096, drafter.shapes, 32, Architecture(kind="core"), 8).to(device)
+                3 * 4096, drafter.shapes, 32,
+                Architecture(kind="core", dynamic_rank=args.dynamic_rank,
+                             condition_dim=args.condition_dim), 8).to(device)
             generator.load_static({k: tuple(t.cpu() for t in v)
                                    for k, v in ctx["static"].items()})
             for p in (*generator.static_a.values(), *generator.static_b.values()):
                 p.requires_grad_(False)
-            codes = hr.FreeCodes(n, 64).to(device) if kind == "codes" else None
+            codes = (hr.FreeCodes(n, args.condition_dim).to(device)
+                     if kind == "codes" else None)
             summaries = hr.summary_tensor(store, by_key, keys, device)
             pairing = None
             if kind == "shuffled":
@@ -348,6 +355,7 @@ def stage_capacity(args, ctx):  # noqa: C901
                                           factors_fn=factors_fn)
         write_json(target, {
             "n": n, "kind": kind, "updates": updates, "batch_size": 16,
+            "dynamic_rank": args.dynamic_rank, "condition_dim": args.condition_dim,
             "lr": args.static_lr if kind == "static" else args.generator_lr,
             "history": history, "start_scores": start_scores, "scores": scores,
             "start_tau": hr.mean_tau(start_scores), "tau": hr.mean_tau(scores),
@@ -368,8 +376,9 @@ def stage_refresh(args, ctx):
     from speculators.generator.compact import CompactLoRAGenerator  # noqa: PLC0415
     from speculators.generator.config import Architecture  # noqa: PLC0415
 
-    out = args.out / ("refresh" + (f"-dyn{args.dynamic_rank}" if args.dynamic_rank
-                                   else ""))
+    suffix = (f"-dyn{args.dynamic_rank}" if args.dynamic_rank else "") + (
+        f"-{args.variant}" if args.variant else "")
+    out = args.out / ("refresh" + suffix)
     out.mkdir(parents=True, exist_ok=True)
     drafter = ctx["drafter"]
     arms = [a for a in args.refresh_arms.split(",") if a]
@@ -394,9 +403,12 @@ def stage_refresh(args, ctx):
         history = hr.train_refresh(
             drafter, states, train_rows, sorted(train_rows), generator,
             prefix=prefix, updates=args.refresh_updates, batch_size=16, lr=1e-4,
-            seed=42, window=WINDOW, log=log, checkpoint=out / f"{name}.pt")
+            seed=42, window=WINDOW, log=log, checkpoint=out / f"{name}.pt",
+            reader_steps=args.reader_steps, reader_until=args.reader_until,
+            vicreg=args.vicreg, advantage=args.advantage)
         states.close()
         seconds = time.perf_counter() - started
+        label = f"gen_{name}" + suffix.replace("-", "_")
         records = out / f"{name}.records.jsonl"
         records.unlink(missing_ok=True)
         rows = ctx["selection"]["o1"]
@@ -407,12 +419,24 @@ def stage_refresh(args, ctx):
                 for row in block:
                     for item in hr.refresh_records(
                             drafter, store[row["key"]], row, generator,
-                            name=f"gen_{name}" + (f"_dyn{args.dynamic_rank}"
-                                                  if args.dynamic_rank else ""),
+                            name=label,
                             prefix=prefix, cuts=row["cuts"],
                             window=WINDOW):
                         handle.write(json.dumps({**item, "set": row["set"]}) + "\n")
+        probe_rows = {r["key"]: r for r in rows}
+        probe_store = payloads_for(ctx, rows)
+        probe, stats = hr.generator_probe(drafter, probe_store, probe_rows, generator,
+                                          name=label, prefix=prefix, window=WINDOW)
+        with (out / f"{name}.probe.jsonl").open("w") as handle:
+            for item in probe:
+                handle.write(json.dumps(item) + "\n")
+        ctx["payloads"] = {}
+        log(f"refresh {name} probe: {stats}")
         write_json(final, {"arm": name, "prefix": prefix, "constant": constant,
+                           "label": label, "probe": stats,
+                           "reader_steps": args.reader_steps,
+                           "reader_until": args.reader_until, "vicreg": args.vicreg,
+                           "advantage": args.advantage,
                            "updates": args.refresh_updates, "batch_size": 16,
                            "lr": 1e-4, "warmup": 100, "window": WINDOW,
                            "cut_granularity": 128, "p_zero": 0.25,
@@ -444,6 +468,12 @@ def main():
     parser.add_argument("--refresh-updates", type=int, default=1500)
     parser.add_argument("--refresh-arms", default="prefix,prompt,null")
     parser.add_argument("--dynamic-rank", type=int, default=0)
+    parser.add_argument("--condition-dim", type=int, default=64)
+    parser.add_argument("--variant", default="", help="refresh output/record tag")
+    parser.add_argument("--reader-steps", type=int, default=0, help="M2")
+    parser.add_argument("--reader-until", type=int, default=0, help="M2")
+    parser.add_argument("--vicreg", type=float, default=0.0, help="M3 weight")
+    parser.add_argument("--advantage", type=float, default=0.0, help="M4 weight")
     args = parser.parse_args()
     args.out = args.out.resolve()
     args.local.mkdir(parents=True, exist_ok=True)

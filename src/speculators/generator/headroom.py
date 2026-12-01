@@ -751,22 +751,130 @@ def generator_factors(generator, summaries):
     return generator.forward_cohorts(contexts)
 
 
+def domain_mean_factors(factor_list):
+    """One adapter whose dW is the mean of the given adapters' dW.
+
+    sum_i B_i (A_i / n) is a rank-sum(r_i) LoRA: concatenate A_i / n along the
+    rank axis and B_i along theirs. AdapterLinear's alpha/r scale is fixed, so
+    the result is exact for any mix of static, core and dynamic parts.
+    """
+    n = len(factor_list)
+    return {name: (torch.cat([f[name][0] / n for f in factor_list], dim=-2),
+                   torch.cat([f[name][1] for f in factor_list], dim=-1))
+            for name in factor_list[0]}
+
+
+def vicreg_terms(condition, target_std=1.0, eps=1e-4):
+    """VICReg variance (hinge on per-dimension std) + covariance (off-diagonal)."""
+    c = condition.float()
+    std = torch.sqrt(c.var(dim=0) + eps)
+    variance = torch.relu(target_std - std).mean()
+    centred = c - c.mean(dim=0)
+    cov = centred.T @ centred / max(len(c) - 1, 1)
+    off = cov - torch.diag(torch.diagonal(cov))
+    return variance + off.pow(2).sum() / c.shape[1]
+
+
+class CaptureCondition:
+    """Records the generator's condition vectors (before dropout/null)."""
+
+    def __init__(self, generator):
+        self.generator, self.value = generator, None
+
+    def __enter__(self):
+        self.handle = self.generator.condition.register_forward_hook(
+            lambda _m, _i, out: setattr(self, "value", out))
+        return self
+
+    def __exit__(self, *exc):
+        self.handle.remove()
+
+
+def _refresh_pass(drafter, generator, rows, chosen, payloads, *, prefix, window,
+                  batch_size, vicreg=0.0, advantage=0.0, margin=0.01):
+    """One forward/backward of the refresh objective; returns the mean loss.
+
+    vicreg: weight of a VICReg term on the batch's condition vectors (M3).
+    advantage: extra weight on samples whose own adapter does not beat the
+    in-batch mean adapter of its domain by ``margin`` (M4; the comparison is
+    computed without gradient).
+    """
+    with CaptureCondition(generator) as capture:
+        factors = generator_factors(generator, [
+            cut_summary(payload, rows[k], t, prefix=prefix)
+            for payload, (k, t) in zip(payloads, chosen, strict=True)])
+    leaves = {n: tuple(v.detach().requires_grad_(True) for v in pair)
+              for n, pair in factors.items()}
+    own = [{n: tuple(v[i] for v in pair) for n, pair in leaves.items()}
+           for i in range(len(chosen))]
+    means = {}
+    if advantage:
+        groups = {}
+        for i, (key, _) in enumerate(chosen):
+            groups.setdefault(rows[key]["domain"], []).append(i)
+        with torch.no_grad():
+            for domain, members in groups.items():
+                if len(members) > 1:
+                    means[domain] = domain_mean_factors(
+                        [{n: tuple(v.detach() for v in own[i][n]) for n in own[i]}
+                         for i in members])
+    value = 0.0
+    for position, (payload, (key, t)) in enumerate(zip(payloads, chosen, strict=True)):
+        row = rows[key]
+        p = row["prompt_length"]
+        end = min(p + t + window, len(row["input_ids"]))
+        batch = drafter.batch([(payload, row, end, p + t, end)], noise=True)
+        loss, _ = drafter.forward(batch, own[position])
+        weight = 1.0
+        if row["domain"] in means:
+            with torch.no_grad():
+                reference, _ = drafter.forward(batch, means[row["domain"]])
+            if float(loss.detach()) > float(reference) - margin:
+                weight += advantage
+        (loss * weight / batch_size).backward()
+        value += float(loss.detach()) / batch_size
+    kept = [(v, leaf.grad) for n, pair in factors.items()
+            for v, leaf in zip(pair, leaves[n], strict=True)
+            if leaf.grad is not None and v.requires_grad]
+    tensors, grads = [v for v, _ in kept], [g for _, g in kept]
+    if vicreg and capture.value is not None and len(chosen) > 1:
+        term = vicreg * vicreg_terms(capture.value)
+        tensors.append(term)
+        grads.append(torch.ones_like(term))
+    torch.autograd.backward(tensors, grads)
+    return value
+
+
 def train_refresh(drafter, states, rows, keys, generator, *, prefix, updates,
                   batch_size, lr, seed, window, granularity=128, p_zero=0.25,
                   warmup=100, weight_decay=0.01, clip=0.85, log=print,
-                  checkpoint=None, checkpoint_every=250):
+                  checkpoint=None, checkpoint_every=250, reader_steps=0,
+                  reader_until=0, vicreg=0.0, advantage=0.0):
     """Train a generator whose adapter is used on [t, t + window) after reading
     the prompt (and, with ``prefix``, response[0, t)). Same drafter loss, noise
     and dropout as the R-run trainer; one adapter per sample (singleton
     conditioning). Resumable from ``checkpoint``.
+
+    reader_steps / reader_until (M2): for the first ``reader_until`` updates,
+    take ``reader_steps`` extra steps on the same batch that update only the
+    reading side (encoder + condition) before each joint step.
     """
+    from speculators.generator.compact import component_groups  # noqa: PLC0415
+
     params = [p for p in generator.parameters() if p.requires_grad]
     optimizer = torch.optim.AdamW(params, lr=lr, weight_decay=weight_decay)
+    reader = None
+    if reader_steps and reader_until:
+        groups = component_groups(generator)
+        reader_params = [*groups.get("encoder", []), *groups.get("condition", [])]
+        reader = torch.optim.AdamW(reader_params, lr=lr, weight_decay=weight_decay)
     progress, history = 0, []
     if checkpoint is not None and Path(checkpoint).exists():
         saved = torch.load(checkpoint, map_location="cpu", weights_only=False)
         generator.load_state_dict(saved["model"])
         optimizer.load_state_dict(saved["optimizer"])
+        if reader is not None and saved.get("reader") is not None:
+            reader.load_state_dict(saved["reader"])
         progress, history = saved["progress"], saved["history"]
     rng = random.Random(seed)
     plan = []
@@ -776,37 +884,32 @@ def train_refresh(drafter, states, rows, keys, generator, *, prefix, updates,
         plan.extend((k, sample_cut(rows[k], rng, granularity=granularity,
                                    p_zero=p_zero)) for k in block)
     started = time.perf_counter()
+    options = {"prefix": prefix, "window": window, "batch_size": batch_size,
+               "vicreg": vicreg, "advantage": advantage}
     for update in range(progress, updates):
-        for group in optimizer.param_groups:
-            group["lr"] = lr * min(1.0, (update + 1) / max(warmup, 1))
+        scale = min(1.0, (update + 1) / max(warmup, 1))
+        for opt in (optimizer, reader):
+            if opt is not None:
+                for group in opt.param_groups:
+                    group["lr"] = lr * scale
         chosen = plan[update * batch_size:(update + 1) * batch_size]
         states.prefetch([k for k, _ in plan[(update + 1) * batch_size:
                                              (update + 3) * batch_size]])
         torch.manual_seed(seed * 100003 + update)
         drafter.train(True)
         generator.train()
-        optimizer.zero_grad(set_to_none=True)
         payloads = [states.get(k) for k, _ in chosen]
-        factors = generator_factors(generator, [
-            cut_summary(payload, rows[k], t, prefix=prefix)
-            for payload, (k, t) in zip(payloads, chosen, strict=True)])
-        leaves = {n: tuple(v.detach().requires_grad_(True) for v in pair)
-                  for n, pair in factors.items()}
-        value = 0.0
-        for position, (payload, (key, t)) in enumerate(
-                zip(payloads, chosen, strict=True)):
-            row = rows[key]
-            p = row["prompt_length"]
-            end = min(p + t + window, len(row["input_ids"]))
-            batch = drafter.batch([(payload, row, end, p + t, end)], noise=True)
-            loss, _ = drafter.forward(batch, {n: tuple(v[position] for v in pair)
-                                              for n, pair in leaves.items()})
-            (loss / batch_size).backward()
-            value += float(loss.detach()) / batch_size
-        kept = [(v, leaf.grad) for n, pair in factors.items()
-                for v, leaf in zip(pair, leaves[n], strict=True)
-                if leaf.grad is not None and v.requires_grad]
-        torch.autograd.backward([v for v, _ in kept], [g for _, g in kept])
+        if reader is not None and update < reader_until:
+            for _ in range(reader_steps):
+                optimizer.zero_grad(set_to_none=True)
+                reader.zero_grad(set_to_none=True)
+                _refresh_pass(drafter, generator, rows, chosen, payloads, **options)
+                torch.nn.utils.clip_grad_norm_(params, clip)
+                reader.step()
+        optimizer.zero_grad(set_to_none=True)
+        if reader is not None:
+            reader.zero_grad(set_to_none=True)
+        value = _refresh_pass(drafter, generator, rows, chosen, payloads, **options)
         torch.nn.utils.clip_grad_norm_(params, clip)
         optimizer.step()
         history.append(value)
@@ -819,11 +922,79 @@ def train_refresh(drafter, states, rows, keys, generator, *, prefix, updates,
             pending = Path(str(checkpoint) + ".pending")
             torch.save({"model": generator.state_dict(),
                         "optimizer": optimizer.state_dict(),
+                        "reader": reader.state_dict() if reader is not None else None,
                         "progress": progress, "history": history}, pending)
             pending.replace(checkpoint)
     drafter.train(False)
     generator.eval()
     return history
+
+
+def effective_rank(matrix):
+    """exp(entropy) of the normalised singular values of the centred matrix."""
+    x = matrix.float() - matrix.float().mean(dim=0)
+    s = torch.linalg.svdvals(x)
+    p = s / s.sum().clamp_min(1e-12)
+    p = p[p > 0]
+    return float(torch.exp(-(p * p.log()).sum()))
+
+
+def centroid_probe(vectors, labels):
+    """Leave-one-out nearest-centroid accuracy of predicting labels from vectors."""
+    x = vectors.float()
+    names = sorted(set(labels))
+    index = torch.tensor([names.index(label) for label in labels])
+    sums = torch.stack([x[index == i].sum(0) for i in range(len(names))])
+    counts = torch.stack([(index == i).sum() for i in range(len(names))]).float()
+    correct = 0
+    for j in range(len(x)):
+        s, c = sums.clone(), counts.clone()
+        s[index[j]] -= x[j]
+        c[index[j]] -= 1
+        centroids = s / c.clamp_min(1).unsqueeze(1)
+        correct += int(torch.cdist(x[j:j + 1], centroids).argmin() == index[j])
+    return correct / len(x)
+
+
+@torch.no_grad()
+def generator_probe(drafter, payloads, rows, generator, *, name, prefix, window):
+    """Prompt-use probes at t = 0 on the given rows (the DFlash pass criterion).
+
+    Returns (records, stats): records score each row's own adapter and its
+    domain's mean adapter (dW averaged over the probe rows of that domain) on
+    [0, window); stats hold the condition's effective rank and how well a
+    nearest-centroid probe recovers the domain from the condition.
+    """
+    drafter.train(False)
+    generator.eval()
+    keys = sorted(payloads)
+    conditions, factors = [], {}
+    for key in keys:
+        with CaptureCondition(generator) as capture:
+            f = generator_factors(generator, [cut_summary(payloads[key], rows[key], 0,
+                                                          prefix=prefix)])
+        conditions.append(capture.value[0])
+        factors[key] = {n: tuple(v[0] for v in pair) for n, pair in f.items()}
+    domains = [rows[k]["domain"] for k in keys]
+    means = {d: domain_mean_factors([factors[k] for k, dk in zip(keys, domains,
+                                                                  strict=True) if dk == d])
+             for d in set(domains)}
+    records = []
+    for key, domain in zip(keys, domains, strict=True):
+        row = rows[key]
+        p = row["prompt_length"]
+        hi = min(p + window, len(row["input_ids"]))
+        for adapter, f in ((name, factors[key]), (f"{name}_dommean", means[domain])):
+            c = score(drafter, payloads[key], row, f, hi, p, hi)
+            if c is not None:
+                records.append({"key": key, "domain": domain, "t": 0,
+                                "adapter": adapter, "window": "probe", **c})
+    stacked = torch.stack(conditions)
+    stats = {"rows": len(keys), "condition_effective_rank": effective_rank(stacked),
+             "condition_dim": int(stacked.shape[1]),
+             "domain_probe_accuracy": centroid_probe(stacked.cpu(), domains),
+             "chance": max(domains.count(d) for d in set(domains)) / len(domains)}
+    return records, stats
 
 
 @torch.no_grad()

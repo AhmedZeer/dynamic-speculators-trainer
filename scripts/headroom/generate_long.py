@@ -67,6 +67,8 @@ def main():
     parser.add_argument("--exclude", type=Path, nargs="*", default=[],
                         help="earlier part*.jsonl files whose prompts are skipped")
     parser.add_argument("--tag", default="part")
+    parser.add_argument("--with-first", action="store_true",
+                        help="prepend the first set (seed 0, 80 per family)")
     parser.add_argument("--part", default="0/1", help="i/n: every n-th prompt from i")
     parser.add_argument("--max-tokens", type=int, default=30000)
     parser.add_argument("--max-model-len", type=int, default=32768)
@@ -78,7 +80,12 @@ def main():
                for x in f.read_text().splitlines() if x.strip()}
     per_family = ({k: int(v) for k, v in (c.split(":") for c in args.counts.split(","))}
                   if args.counts else args.per_family)
-    prompts = select_prompts(per_family, args.seed, exclude)[index::count]
+    base = []
+    if args.with_first:
+        # Also (re)generate the first set (seed 0, 80 per family) in the same run.
+        base = [{**p, "batch": "first"} for p in select_prompts(80, 0)]
+        exclude |= {p["uuid"] for p in base}
+    prompts = (base + select_prompts(per_family, args.seed, exclude))[index::count]
     args.out.mkdir(parents=True, exist_ok=True)
     print(f"{len(prompts)} prompts for part {args.part}", flush=True)
     if args.dry_run:
@@ -113,6 +120,7 @@ def main():
             handle.write(json.dumps({
                 **{k: prompt[k] for k in ("uuid", "family", "sub_domain",
                                           "source_dataset")},
+                "batch": prompt.get("batch", args.tag),
                 "input_ids": list(ids) + response,
                 "loss_mask": [0] * len(ids) + [1] * len(response),
                 "prompt_length": len(ids),

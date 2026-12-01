@@ -258,3 +258,45 @@ def test_train_refresh_lowers_loss_and_resumes(tmp_path, prefix):
                                  name="gen", prefix=prefix, cuts=[0, 8], window=16)
     assert {(r["t"], r["window"]) for r in records} == {(0, "score"), (0, "next"),
                                                         (8, "score"), (8, "next")}
+
+
+def test_domain_mean_factors_average_delta_w():
+    fs = [start_factors(seed) for seed in range(3)]
+    mean = hr.domain_mean_factors(fs)
+    for name in SHAPES:
+        expected = sum(b @ a for a, b in (f[name] for f in fs)) / 3
+        a, b = mean[name]
+        torch.testing.assert_close(b @ a, expected)
+
+
+def test_vicreg_terms_penalise_collapse():
+    torch.manual_seed(0)
+    collapsed = torch.ones(512, 4) + 1e-3 * torch.randn(512, 4)
+    spread = torch.randn(512, 4)
+    assert hr.vicreg_terms(collapsed) > hr.vicreg_terms(spread)
+
+
+@pytest.mark.parametrize("option", [{"reader_steps": 2, "reader_until": 5},
+                                    {"vicreg": 0.1}, {"advantage": 1.0}])
+def test_train_refresh_variants_run_and_learn(option):
+    drafter = StubDrafter()
+    keys = [f"k{i}" for i in range(6)]
+    rows = {k: row(length=40, key=k, domain=("math", "code")[i % 2])
+            for i, k in enumerate(keys)}
+    payloads = {k: {"w": torch.rand(40), "hidden_states": torch.randn(40, 4, 3)}
+                for k in keys}
+    arch = Architecture(kind="core", freeze_static=True, dynamic_rank=1,
+                        encoder_hidden=8, example_dim=6, condition_dim=5,
+                        descriptor_dim=3, decoder_width=7, residual_blocks=1)
+    torch.manual_seed(0)
+    generator = CompactLoRAGenerator(9, SHAPES, RANK, arch, 8)
+    generator.load_static(start_factors())
+    history = hr.train_refresh(drafter, DictStates(payloads), rows, keys, generator,
+                               prefix=False, updates=25, batch_size=4, lr=1e-2,
+                               seed=0, window=16, granularity=4, warmup=1,
+                               log=lambda *_: None, **option)
+    assert history[-1] < history[0]
+    records, stats = hr.generator_probe(drafter, payloads, rows, generator,
+                                        name="gen", prefix=False, window=16)
+    assert {r["adapter"] for r in records} == {"gen", "gen_dommean"}
+    assert stats["rows"] == 6 and 0 <= stats["domain_probe_accuracy"] <= 1

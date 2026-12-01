@@ -70,6 +70,7 @@ def main():
     train = [r for r in rows if r["finish_reason"] == "stop" and r["key"] not in used]
     stats["train_rows"] = len(train)
     stats["train_response_tokens"] = sum(r["response_length"] for r in train)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps({"stats": stats, "heldout": heldout,
                                     "calibration": calibration, "train": train}))
     print(json.dumps(stats, indent=1))

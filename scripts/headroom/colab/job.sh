@@ -4,6 +4,8 @@ set -euo pipefail
 JOB=$1
 DRIVE=${DRIVE:-/content/drive/MyDrive/dynspec-eagle3-v2/headroom}
 LONG=${LONG:-/content/out/long}
+LONG2=${LONG2:-/content/out/long2}
+SHORT2=${SHORT2:-/content/out/short2}
 set -a; source /root/.secrets.env; set +a
 export HF_HUB_ENABLE_HF_TRANSFER=0 TOKENIZERS_PARALLELISM=false
 cd /content/repo
@@ -33,7 +35,7 @@ case "$JOB" in
   # Long-horizon sweep: all outputs node-local in $LONG (not Drive).
   lgen)    python scripts/headroom/generate_long.py --out "$LONG/gen" --part 0/1 ;;
   lgenB)   python scripts/headroom/generate_long.py --out "$LONG/gen" --tag more \
-             --counts math:450,code:150,stem:400 --seed 1 --exclude "$LONG/gen/part0of1.jsonl" ;;
+             --counts math:450,code:150,stem:400 --seed 1 --with-first ;;
   lgen0|lgen1) python scripts/headroom/generate_long.py --out "$LONG/gen" \
              --part "${JOB#lgen}/2" ;;
   lA)      python scripts/headroom/long.py --out "$LONG" --stages static_long,sweep \
@@ -44,5 +46,25 @@ case "$JOB" in
              "$LONG"/gen/part*.jsonl --out "$LONG/selection.json"
            python scripts/headroom/long.py --out "$LONG" --stages calib,static_long,sweep \
              --sweep "base,static,domain,static_long,prefix_full,tts_full@all" ;;
+  # Round 2 (15 h plan). Long data: all outputs in $LONG2; short data in $SHORT2.
+  lL1)     [ -f "$LONG2/selection.json" ] || python scripts/headroom/select_long.py \
+             "$LONG/gen"/more0of1.jsonl --heldout 32 --out "$LONG2/selection.json"
+           python scripts/headroom/long.py --out "$LONG2" --stages static,calib,gens \
+             --static-spec "long:first:16384:42:300,long_s2:first:16384:43:300,short:first:2048:42:300,big:all:16384:42:600" \
+             --tts-start big --gen-start big --gen-arms prefix,null,prompt ;;
+  lL2)     python scripts/headroom/long.py --out "$LONG2" --stages sweep --gen-start big \
+             --sweep "base,static,static:long,static:long_s2,static:short,static:big,gen:prefix,gen:prompt,gen:null@all;prefix_full~big,tts_full~big@all" ;;
+  lL3)     python scripts/headroom/long.py --out "$LONG2" --stages short \
+             --short-adapters static,static:long,static:short,static:big ;;
+  cap2)    python scripts/headroom/run.py --out "$SHORT2" --stages capacity --dynamic-rank 16 \
+             --capacity-plan 64:codes,64:generator,512:codes,512:generator ;;
+  capc)    for c in 16 32 128 256; do
+             python scripts/headroom/run.py --out "$SHORT2" --stages capacity --dynamic-rank 16 \
+               --capacity-plan 64:codes --condition-dim $c; done ;;
+  gB)      python scripts/headroom/run.py --out "$SHORT2" --stages refresh --refresh-arms prompt --dynamic-rank 16 --variant b ;;
+  gM1)     python scripts/headroom/run.py --out "$SHORT2" --stages refresh --refresh-arms prompt --variant m1 ;;
+  gM2)     python scripts/headroom/run.py --out "$SHORT2" --stages refresh --refresh-arms prompt --dynamic-rank 16 --variant m2 --reader-steps 3 --reader-until 300 ;;
+  gM3)     python scripts/headroom/run.py --out "$SHORT2" --stages refresh --refresh-arms prompt --dynamic-rank 16 --variant m3 --vicreg 0.1 ;;
+  gM4)     python scripts/headroom/run.py --out "$SHORT2" --stages refresh --refresh-arms prompt --dynamic-rank 16 --variant m4 --advantage 1.0 ;;
   *) echo "unknown job $JOB"; exit 2 ;;
 esac
