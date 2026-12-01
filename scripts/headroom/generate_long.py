@@ -84,9 +84,13 @@ def main():
     tokenizer = llm.get_tokenizer()
     params = vllm.SamplingParams(temperature=0.6, top_p=0.95, top_k=20,
                                  max_tokens=args.max_tokens, seed=0)
-    encoded = [tokenizer.apply_chat_template(p["messages"], add_generation_prompt=True,
-                                             enable_thinking=True, tokenize=True)
-               for p in prompts]
+    # Render to text, then encode: tokenize=True returns a BatchEncoding in
+    # recent transformers, not a list of ids.
+    encoded = [tokenizer.encode(tokenizer.apply_chat_template(
+        p["messages"], add_generation_prompt=True, enable_thinking=True,
+        tokenize=False), add_special_tokens=False) for p in prompts]
+    if not all(isinstance(i, int) for ids in encoded for i in ids):
+        raise TypeError("prompt encoding did not produce token ids")
     started = time.perf_counter()
     outputs = llm.generate([{"prompt_token_ids": ids} for ids in encoded], params)
     seconds = time.perf_counter() - started
