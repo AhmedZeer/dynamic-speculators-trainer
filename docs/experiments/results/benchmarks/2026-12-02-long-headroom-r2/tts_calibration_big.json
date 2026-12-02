@@ -1,0 +1,47 @@
+{
+  "choice": {
+    "lr": 0.0001,
+    "lr_at_edge": false,
+    "static_tau": 2.809326171875,
+    "steps": 3,
+    "tau": 2.8387315538194446
+  },
+  "chunk": 256,
+  "grid": {
+    "lr": [
+      1e-05,
+      3e-05,
+      0.0001,
+      0.0003,
+      0.001
+    ],
+    "steps": [
+      1,
+      3
+    ]
+  },
+  "response_tokens": 6144,
+  "rows": [
+    "long-math/math-inequalities-numinamath-728956",
+    "long-math/math-combinatorics-numinamath-720403",
+    "long-code/coding-kodcode-kodcode-404510",
+    "long-code/coding-kodcode-kodcode-407803",
+    "long-stem/science-physics-textbookreasoning-423941",
+    "long-stem/science-physics-textbookreasoning-125679"
+  ],
+  "seconds": 356.38521199099887,
+  "start": "big",
+  "table": {
+    "static|0|0": 2.809326171875,
+    "tts|0.0001|1": 2.831868489583333,
+    "tts|0.0001|3": 2.8387315538194446,
+    "tts|0.0003|1": 2.829915364583333,
+    "tts|0.0003|3": 2.810818142361111,
+    "tts|0.001|1": 2.778564453125,
+    "tts|0.001|3": 2.7263726128472223,
+    "tts|1e-05|1": 2.8104112413194446,
+    "tts|1e-05|3": 2.8212076822916665,
+    "tts|3e-05|1": 2.819173177083333,
+    "tts|3e-05|3": 2.834499782986111
+  }
+}
