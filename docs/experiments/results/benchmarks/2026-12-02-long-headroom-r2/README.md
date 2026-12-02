@@ -91,6 +91,56 @@ oracle 3.011.
   variants lose on short responses vs R01: static:long −0.032, static:short
   −0.043, static:big −0.027 [−0.030, −0.024].
 
+## Follow-ups (lX1–lX3, 2026-12-02)
+
+Queue jobs `lX1`–`lX3` (code: tarball of commit `a052c8e`); files in
+`followups/` (summary from `analyze_long.py --refs
+static,static:big,static:big_more,tts_full~big`).
+
+- `static:big_more`: `static:big` continued for 1,000 more updates on the same
+  1,117 rows (matches the generators' extra training, no condition).
+- `static:mix`: R01 continued for 600 updates on the 1,117 long rows plus 1,117
+  rows of R01's own short training data (balanced over domains).
+- Two TTS settings from `static:big` on half the held-out rows (`@0/2`: 48 rows,
+  44 at 8K, 23 at 12K): lr 3e-4 × 3 steps and lr 1e-4 × 6 steps per chunk.
+- Short check (`short_x`): R01, `static:big`, `static:big_more`, `static:mix` on
+  the 168 short O1 responses (593 windows).
+
+Long rows, paired difference with 95% bootstrap over rows:
+
+| t | rows | big_more − big | big_more − gen:prompt | mix − R01 | mix − static:long | mix − big | TTS(1e-4×3) − big_more |
+|---|---|---|---|---|---|---|---|
+| 0 | 96 | +0.030 [+0.024, +0.035] | +0.005 [−0.002, +0.011] | +0.073 | −0.000 [−0.005, +0.005] | −0.020 [−0.024, −0.015] | −0.030 [−0.036, −0.024] |
+| 1K | 96 | +0.036 [+0.030, +0.041] | +0.019 [+0.013, +0.026] | +0.103 | +0.002 | −0.023 | −0.009 [−0.019, +0.000] |
+| 2K | 96 | +0.030 [+0.024, +0.036] | +0.018 [+0.011, +0.026] | +0.102 | +0.001 | −0.025 | −0.002 [−0.013, +0.009] |
+| 4K | 96 | +0.039 [+0.032, +0.045] | +0.027 [+0.020, +0.033] | +0.140 | −0.006 [−0.011, −0.001] | −0.031 | +0.001 [−0.011, +0.013] |
+| 8K | 89 | +0.036 [+0.030, +0.043] | +0.025 [+0.018, +0.032] | +0.227 | +0.003 | −0.024 | +0.029 [+0.015, +0.042] |
+| 12K | 51 | +0.041 [+0.033, +0.049] | +0.020 [+0.013, +0.028] | +0.365 | −0.003 [−0.009, +0.003] | −0.034 [−0.040, −0.027] | +0.044 [+0.025, +0.063] |
+
+Short O1 responses vs R01 (593 windows; bootstrap over the 168 responses):
+
+| adapter | τ | − R01 |
+|---|---|---|
+| R01 | 2.993 | — |
+| static:big | 2.967 | −0.027 [−0.030, −0.024] |
+| static:big_more | 2.967 | −0.028 [−0.032, −0.024] |
+| static:mix | 2.990 | −0.004 [−0.006, −0.002] |
+
+TTS settings (paired with the original `tts_full~big`, lr 1e-4 × 3, on the
+same rows): lr 1e-4 × 6 is −0.002 to +0.011 at every cut (intervals include 0
+except +0.010 [+0.000, +0.019] at 4K); lr 3e-4 × 3 is −0.031 to −0.018 at
+1K–8K and −0.001 at 12K. Neither closes the gap to the prefix oracle.
+
+- The generators' gain over `static:big` is matched or exceeded by
+  `static:big_more`, which has the same extra updates and no condition.
+- `static:mix` matches `static:long` on the long rows at every cut (±0.006)
+  and stays within 0.004 of R01 on short responses; `static:big` and
+  `static:big_more` lose 0.027–0.028 there. Mix is 0.020–0.034 below
+  `static:big` on long rows (it also has half as many long-row updates per
+  row: 600 updates over twice the rows).
+- TTS from `static:big` is still above `static:big_more` from 8K on
+  (+0.029, +0.044); at t ≤ 4K the extra static training gives as much.
+
 ## Limitations
 
 - One generation per prompt; held-out rows are drawn from the same prompt
@@ -102,11 +152,18 @@ oracle 3.011.
 - TTS hyperparameters were chosen on 6 calibration rows.
 - The short check's intervals are over windows, not responses.
 - Weights (`static_*.pt`, `gen_*.pt`) are not archived here.
+- Follow-ups: one seed each; `static:mix` and `static:big` differ in rows and
+  updates per row as well as in the mix; TTS settings on 48 rows (23 at 12K).
 
 ## Open questions
 
-- Does the generator gain over static:big come only from the extra 1,000 updates
-  (a matched static:big continuation would answer this)?
-- Can a static adapter trained on a mix of short and long responses avoid the
-  short-response loss seen in the short check?
-- Is the TTS-to-oracle gap smaller with more steps or a per-family learning rate?
+- Answered by the follow-ups: the generator gain over `static:big` is
+  accounted for by the extra updates; a short/long mix avoids the
+  short-response loss (at the cost of some long-row gain in this setting);
+  more TTS steps or a higher TTS learning rate do not close the oracle gap.
+- Would a mix with as many long-row updates as `static:big_more` keep both
+  the long gain and the short-response τ?
+- Does TTS on top of `static:big_more` (or `static:mix`) add the same +0.04–0.09
+  at depth as it does on `static:big`?
+- What is TTS's wall-clock cost per accepted token in serving (not measured;
+  all numbers here are teacher-forced)?
