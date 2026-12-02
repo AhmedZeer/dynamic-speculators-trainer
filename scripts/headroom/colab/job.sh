@@ -61,6 +61,8 @@ case "$JOB" in
   capc)    for c in 16 32 128 256; do
              python scripts/headroom/run.py --out "$SHORT2" --stages capacity --dynamic-rank 16 \
                --capacity-plan 64:codes --condition-dim $c; done ;;
+  cap2lo)  python scripts/headroom/run.py --out "$SHORT2" --stages capacity --dynamic-rank 16 \
+             --generator-lr 1e-4 --capacity-plan 64:codes,64:generator,512:codes,512:generator ;;
   gB)      python scripts/headroom/run.py --out "$SHORT2" --stages refresh --refresh-arms prompt --dynamic-rank 16 --variant b ;;
   gM1)     python scripts/headroom/run.py --out "$SHORT2" --stages refresh --refresh-arms prompt --variant m1 ;;
   gM2)     python scripts/headroom/run.py --out "$SHORT2" --stages refresh --refresh-arms prompt --dynamic-rank 16 --variant m2 --reader-steps 3 --reader-until 300 ;;
