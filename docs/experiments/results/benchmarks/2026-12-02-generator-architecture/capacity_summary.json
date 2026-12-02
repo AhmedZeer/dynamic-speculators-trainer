@@ -11,6 +11,18 @@
   "tau": 3.2545758982403834,
   "updates": 600
  },
+ "n512-codes-lr0.0001-dyn16.json": {
+  "batch_size": 16,
+  "condition_dim": 64,
+  "dynamic_rank": 16,
+  "kind": "codes",
+  "lr": 0.0001,
+  "n": 512,
+  "seconds": 394.7704542270003,
+  "start_tau": 2.8376494961860814,
+  "tau": 3.110352129983302,
+  "updates": 600
+ },
  "n512-generator-dyn16.json": {
   "batch_size": 16,
   "condition_dim": 64,
@@ -21,6 +33,18 @@
   "seconds": 397.0576561770067,
   "start_tau": 2.837658683583728,
   "tau": 1.018641229825049,
+  "updates": 600
+ },
+ "n512-generator-lr0.0001-dyn16.json": {
+  "batch_size": 16,
+  "condition_dim": 64,
+  "dynamic_rank": 16,
+  "kind": "generator",
+  "lr": 0.0001,
+  "n": 512,
+  "seconds": 397.4997739800019,
+  "start_tau": 2.8376494961860814,
+  "tau": 3.4587175770994927,
   "updates": 600
  },
  "n64-codes-dyn16-c128.json": {
@@ -83,6 +107,18 @@
   "tau": 1.0128876496191512,
   "updates": 300
  },
+ "n64-codes-lr0.0001-dyn16.json": {
+  "batch_size": 16,
+  "condition_dim": 64,
+  "dynamic_rank": 16,
+  "kind": "codes",
+  "lr": 0.0001,
+  "n": 64,
+  "seconds": 215.07937035299983,
+  "start_tau": 2.8594260065288357,
+  "tau": 3.730634521218716,
+  "updates": 300
+ },
  "n64-generator-dyn16.json": {
   "batch_size": 16,
   "condition_dim": 64,
@@ -93,6 +129,18 @@
   "seconds": 203.171491719997,
   "start_tau": 2.8588819368879217,
   "tau": 3.752108269858542,
+  "updates": 300
+ },
+ "n64-generator-lr0.0001-dyn16.json": {
+  "batch_size": 16,
+  "condition_dim": 64,
+  "dynamic_rank": 16,
+  "kind": "generator",
+  "lr": 0.0001,
+  "n": 64,
+  "seconds": 203.14474821100157,
+  "start_tau": 2.8594260065288357,
+  "tau": 3.8142852285092492,
   "updates": 300
  }
 }

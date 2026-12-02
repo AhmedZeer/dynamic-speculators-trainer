@@ -66,9 +66,20 @@ Capacity with dyn16 (τ on the memorised rows; start 2.84–2.86):
 | 512 | codes | 64 | 3.255 |
 | 512 | generator | 64 | 1.019 (diverged) |
 
-Round 1 without the dynamic pair (`../2026-11-30-headroom/capacity_summary.json`):
-best per-sample τ 3.02 at N = 64, static LoRA 3.28. A lower-lr rerun
-(`cap2lo`, lr 1e-4) is queued to separate instability from capacity.
+Rerun at lr 1e-4 (`cap2lo`), all four stable:
+
+| N | kind | τ at lr 1e-4 | round 1, no dynamic pair: best per-sample / static LoRA |
+|---|---|---|---|
+| 64 | codes | 3.731 | 3.02 / 3.28 |
+| 64 | generator | 3.814 | 3.02 / 3.28 |
+| 512 | codes | 3.110 | 2.85 / 2.95 |
+| 512 | generator | 3.459 | 2.85 / 2.95 |
+
+With the rank-16 dynamic pair, per-sample adapters store more than one shared
+static LoRA does on the same rows, at both N; the generator (reading the row's
+states) stores more than free codes at N = 512. Round-1 numbers from
+`../2026-11-30-headroom/capacity_summary.json` (lr 3e-4 for per-sample, 1e-4
+for static).
 
 ## Limitations
 
@@ -76,7 +87,8 @@ best per-sample τ 3.02 at N = 64, static LoRA 3.28. A lower-lr rerun
 - Probe and own-vs-domain-mean are at t = 0 only, on the 168 O1 rows.
 - Set A has 14 rows at 2K and 3 at 3K; read those cuts loosely.
 - Capacity τ is measured on the memorised rows themselves (a writer-capacity
-  measure, not generalisation); 3 of 8 dyn16 runs at lr 3e-4 diverged.
+  measure, not generalisation); 3 of 8 dyn16 runs at lr 3e-4 diverged, none
+  of 4 at lr 1e-4.
 - Generator weights (~4 GB each) are not archived.
 
 ## Open questions
@@ -86,5 +98,7 @@ best per-sample τ 3.02 at N = 64, static LoRA 3.28. A lower-lr rerun
   trained here reaches it at t = 0.
 - Would M5 (oracle distillation: per-prompt oracle cores as an auxiliary
   target) give the generator a target it can learn, given that the writer now
-  has capacity (3.7 τ at N = 64)?
-- Are the dyn16 divergences an lr effect (cap2lo) or an initialisation effect?
+  has capacity (3.8 τ at N = 64)?
+- The writer now has capacity to spare and the generator still writes only the
+  domain at t = 0: is the missing piece a learnable per-prompt target (M5) or
+  is there little per-prompt signal at t = 0 to learn?
