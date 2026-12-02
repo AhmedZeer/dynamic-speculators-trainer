@@ -46,7 +46,7 @@ Probe and t = 0 (set A, 128 rows; paired 95% bootstrap over rows):
 | M4 | 17.5 | 0.893 | −0.000 [−0.003, +0.002] | +0.008 [+0.002, +0.014] | −0.001 [−0.006, +0.003] |
 
 - gB reproduces round 1's dyn16 prompt generator within ±0.006 at every cut
-  of both sets.
+  of both sets, except set A at 3K (3 rows: −0.034).
 - M1 stays 0.01–0.02 below the domain LoRA at every cut of both sets, and
   +0.00–0.01 above R01.
 - M2, M3 and M4 are within ±0.014 of round 1's dyn16 prompt generator at every
