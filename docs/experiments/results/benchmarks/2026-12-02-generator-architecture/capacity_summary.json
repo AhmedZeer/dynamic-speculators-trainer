@@ -1,0 +1,98 @@
+{
+ "n512-codes-dyn16.json": {
+  "batch_size": 16,
+  "condition_dim": 64,
+  "dynamic_rank": 16,
+  "kind": "codes",
+  "lr": 0.0003,
+  "n": 512,
+  "seconds": 403.98982748200433,
+  "start_tau": 2.837658683583728,
+  "tau": 3.2545758982403834,
+  "updates": 600
+ },
+ "n512-generator-dyn16.json": {
+  "batch_size": 16,
+  "condition_dim": 64,
+  "dynamic_rank": 16,
+  "kind": "generator",
+  "lr": 0.0003,
+  "n": 512,
+  "seconds": 397.0576561770067,
+  "start_tau": 2.837658683583728,
+  "tau": 1.018641229825049,
+  "updates": 600
+ },
+ "n64-codes-dyn16-c128.json": {
+  "batch_size": 16,
+  "condition_dim": 128,
+  "dynamic_rank": 16,
+  "kind": "codes",
+  "lr": 0.0003,
+  "n": 64,
+  "seconds": 213.27617676400405,
+  "start_tau": 2.8604801414581065,
+  "tau": 1.0059677638737758,
+  "updates": 300
+ },
+ "n64-codes-dyn16-c16.json": {
+  "batch_size": 16,
+  "condition_dim": 16,
+  "dynamic_rank": 16,
+  "kind": "codes",
+  "lr": 0.0003,
+  "n": 64,
+  "seconds": 214.13966678599536,
+  "start_tau": 2.8585248911860717,
+  "tau": 3.6725890914036996,
+  "updates": 300
+ },
+ "n64-codes-dyn16-c256.json": {
+  "batch_size": 16,
+  "condition_dim": 256,
+  "dynamic_rank": 16,
+  "kind": "codes",
+  "lr": 0.0003,
+  "n": 64,
+  "seconds": 214.23474985800567,
+  "start_tau": 2.85973204570185,
+  "tau": 3.6948789445048966,
+  "updates": 300
+ },
+ "n64-codes-dyn16-c32.json": {
+  "batch_size": 16,
+  "condition_dim": 32,
+  "dynamic_rank": 16,
+  "kind": "codes",
+  "lr": 0.0003,
+  "n": 64,
+  "seconds": 214.44002772599924,
+  "start_tau": 2.858949945593036,
+  "tau": 3.704485174102285,
+  "updates": 300
+ },
+ "n64-codes-dyn16.json": {
+  "batch_size": 16,
+  "condition_dim": 64,
+  "dynamic_rank": 16,
+  "kind": "codes",
+  "lr": 0.0003,
+  "n": 64,
+  "seconds": 218.56655211699763,
+  "start_tau": 2.8588819368879217,
+  "tau": 1.0128876496191512,
+  "updates": 300
+ },
+ "n64-generator-dyn16.json": {
+  "batch_size": 16,
+  "condition_dim": 64,
+  "dynamic_rank": 16,
+  "kind": "generator",
+  "lr": 0.0003,
+  "n": 64,
+  "seconds": 203.171491719997,
+  "start_tau": 2.8588819368879217,
+  "tau": 3.752108269858542,
+  "updates": 300
+ }
+}
