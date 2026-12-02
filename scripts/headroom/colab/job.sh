@@ -56,6 +56,12 @@ case "$JOB" in
              --sweep "base,static,static:long,static:long_s2,static:short,static:big,gen:prefix,gen:prompt,gen:null@all;prefix_full~big,tts_full~big@all" ;;
   lL3)     python scripts/headroom/long.py --out "$LONG2" --stages short \
              --short-adapters static,static:long,static:short,static:big ;;
+  lX1)     python scripts/headroom/long.py --out "$LONG2" --stages static \
+             --static-spec "big_more:all:16384:42:1000:big,mix:all:16384:42:600::1117" ;;
+  lX2)     python scripts/headroom/long.py --out "$LONG2" --stages sweep \
+             --sweep "static:big_more,static:mix@all;tts_full~big~3e-4x3,tts_full~big~1e-4x6@0/2" ;;
+  lX3)     python scripts/headroom/long.py --out "$LONG2" --stages short --short-tag _x \
+             --short-adapters static,static:big,static:big_more,static:mix ;;
   cap2)    python scripts/headroom/run.py --out "$SHORT2" --stages capacity --dynamic-rank 16 \
              --capacity-plan 64:codes,64:generator,512:codes,512:generator ;;
   capc)    for c in 16 32 128 256; do

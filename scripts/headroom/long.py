@@ -110,10 +110,31 @@ def start_factors(args, ctx, name):
     return cache[name]
 
 
+def short_mix_rows(count, seed):
+    """``count`` finished rows of R01's own training data (release subset 0),
+    balanced over domains; these are the short responses R01 was trained on."""
+    import random  # noqa: PLC0415
+
+    rows = hr.load_release_rows(base.DATA_REPO, base.DATA_RELEASE, base.DATA_REVISION,
+                                subsets=range(1), splits=("train",))
+    out = []
+    for domain in hr.DOMAINS:
+        pool = sorted((r for r in rows if r["domain"] == domain
+                       and r["finish_reason"] == "stop"), key=lambda r: r["key"])
+        out += random.Random(f"mix/{seed}/{domain}").sample(
+            pool, min(len(pool), count // len(hr.DOMAINS)))
+    return out
+
+
 def stage_static(args, ctx):
-    """Static LoRA variants from R01: name:rows:response_cap:seed:updates."""
+    """Static LoRA variants: name:rows:response_cap:seed:updates[:start[:mix]].
+
+    ``start`` is a trained variant name (empty or absent: R01); ``mix`` adds that
+    many short rows of R01's own training data to the long training rows."""
     for spec in args.static_spec.split(","):
-        name, which, cap, seed, updates = spec.split(":")
+        name, which, cap, seed, updates, *extra = spec.split(":")
+        start_name = extra[0] if extra else ""
+        mix = int(extra[1]) if len(extra) > 1 and extra[1] else 0
         target = args.out / f"static_{name}.pt"
         if target.exists():
             continue
@@ -122,17 +143,24 @@ def stage_static(args, ctx):
                 if which == "all" or r.get("batch") == which]
         rows = {r["key"]: truncate(r, min(args.max_model_len - 1,
                                           r["prompt_length"] + cap)) for r in pool}
+        short_keys = []
+        if mix:
+            short = short_mix_rows(mix, seed)
+            short_keys = sorted(r["key"] for r in short)
+            rows.update({r["key"]: truncate(r, args.max_model_len - 1) for r in short})
         states = hr.StreamingStates(ctx["extractor"], rows, capacity_gib=args.ram_gib)
         started = time.perf_counter()
         factors, history = hr.train_static(
-            ctx["drafter"], states, rows, sorted(rows), ctx["static"],
+            ctx["drafter"], states, rows, sorted(rows),
+            start_factors(args, ctx, start_name),
             updates=updates, lr=1e-4, seed=seed, budget=args.max_model_len,
             cohort_high=2, log=base.log)
         states.close()
         base.save_factors(target, factors, updates=updates, lr=1e-4, warmup=20,
                           seed=seed, rows_from=which, response_cap=cap,
-                          cohorts="1-2 rows, 4 per update",
-                          start=f"{base.R01_REPO}/{base.R01_STEP}", history=history,
+                          cohorts="1-2 rows, 4 per update", short_mix=short_keys,
+                          start=(f"static_{start_name}" if start_name else
+                                 f"{base.R01_REPO}/{base.R01_STEP}"), history=history,
                           rows=sorted(rows), seconds=time.perf_counter() - started)
         base.log(f"static_{name}: {len(rows)} rows, final loss {history[-1]:.4f}")
 
@@ -302,9 +330,14 @@ def sweep_records(args, ctx, row, payload, adapters):  # noqa: C901
                 emit(t, name, hr.score(drafter, payload, row, adapter,
                                        p + t + WINDOW, p + t, p + t + WINDOW))
         elif start and family == "tts_full":
-            choice = ctx.setdefault("tts_by_start", {}).get(start) or tts_choice(
-                args, start=start)
-            ctx["tts_by_start"][start] = choice
+            start, _, setting = start.partition("~")
+            if setting:  # tts_full~START~LRxSTEPS: explicit setting, no calibration
+                lr, steps = setting.split("x")
+                choice = {"lr": float(lr), "steps": int(steps)}
+            else:
+                choice = ctx.setdefault("tts_by_start", {}).get(start) or tts_choice(
+                    args, start=start)
+                ctx["tts_by_start"][start] = choice
             chunks = hr.sequential(drafter, payload, row, start_factors(args, ctx, start),
                                    "full", chunk=CHUNK, lr=choice["lr"],
                                    steps_per_chunk=choice["steps"])
@@ -392,7 +425,7 @@ def stage_short(args, ctx):
     short_args = argparse.Namespace(out=args.out / "short")
     selection = base.stage_prepare(short_args)
     names = args.short_adapters.split(",")
-    target = args.out / "short.records.jsonl"
+    target = args.out / f"short{args.short_tag}.records.jsonl"
     done = set()
     if target.exists():
         done = {json.loads(x)["key"] for x in target.read_text().splitlines() if x}
@@ -444,6 +477,7 @@ def main():
     parser.add_argument("--gen-updates", type=int, default=1000)
     parser.add_argument("--gen-batch", type=int, default=8)
     parser.add_argument("--short-adapters", default="static")
+    parser.add_argument("--short-tag", default="", help="short-check output file suffix")
     args = parser.parse_args()
     args.out = args.out.resolve()
     args.local.mkdir(parents=True, exist_ok=True)
