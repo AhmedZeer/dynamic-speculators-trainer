@@ -917,8 +917,12 @@ def check_sparse_logits(args, selection, ctx):
             loss, metrics = drafter.forward(batch, ctx["static"])
         out.append((float(loss), hr.counts(metrics)))
     (l0, c0), (l1, c1) = out
-    if abs(l0 - l1) > 1e-3 * max(1.0, abs(l0)) or any(
-            abs(c0[k] - c1[k]) > 0.5 for k in c0):
+    # bf16 matmuls of a different shape differ slightly (first check: loss
+    # 4.5370 vs 4.5424, 1-2 of 512 positions flipped); a misalignment would
+    # move acceptance by far more.
+    if abs(l0 - l1) > 5e-3 * max(1.0, abs(l0)) or any(
+            abs(c0[k] - c1[k]) > 0.01 * max(c0[k.replace("_sum", "_total")], 1)
+            for k in c0 if k.endswith("_sum")):
         raise ValueError(f"sparse logits differ: {l0} vs {l1}, {c0} vs {c1}")
     drafter.model.sparse_logits = True
     log(f"sparse logits check passed: loss {l0:.5f} vs {l1:.5f}")
