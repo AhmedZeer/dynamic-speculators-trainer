@@ -206,7 +206,9 @@ def stage_prepare(args):
     store = rb.TokenStore()
     for r in short["o1"]:
         if r["set"] == "A":
-            store.add(r["key"], r["domain"], r["prompt_length"], r["input_ids"],
+            # Prefixed: first-pass keys use the same "<domain>-<subset>/<split>/<i>"
+            # form as the thinking release and would collide with its rows.
+            store.add(f"short/{r['key']}", r["domain"], r["prompt_length"], r["input_ids"],
                       r["loss_mask"], cuts=r["cuts"])
     store.freeze().save(args.local / "short.npz")
     selection["short"] = sorted(store.meta)
