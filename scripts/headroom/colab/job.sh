@@ -74,5 +74,24 @@ case "$JOB" in
   gM2)     python scripts/headroom/run.py --out "$SHORT2" --stages refresh --refresh-arms prompt --dynamic-rank 16 --variant m2 --reader-steps 3 --reader-until 300 ;;
   gM3)     python scripts/headroom/run.py --out "$SHORT2" --stages refresh --refresh-arms prompt --dynamic-rank 16 --variant m3 --vicreg 0.1 ;;
   gM4)     python scripts/headroom/run.py --out "$SHORT2" --stages refresh --refresh-arms prompt --dynamic-rank 16 --variant m4 --advantage 1.0 ;;
+  # EAGLE3 refresh benchmark (7 Dec plan). Small outputs on Drive ($RB),
+  # token stores / features / checkpoints node-local ($RBL), features mirrored.
+  rb*)
+    RB=${RB:-/content/drive/MyDrive/dynspec-eagle3-v2/refresh-bench}
+    RBL=${RBL:-/content/rb-local}
+    RBARGS=${RBARGS:-}
+    RUN="python scripts/refresh_bench/run.py --out $RB --local $RBL $RBARGS"
+    case "$JOB" in
+      rbprep)  $RUN --stages prepare,features
+               mkdir -p "$RB/mirror"; cp -a "$RBL"/*.npz "$RBL"/*.json "$RBL/features" "$RB/mirror/" ;;
+      rblast)  $RUN --stages lastfeat; cp -a "$RBL/features" "$RB/mirror/" ;;
+      rbtrain) $RUN --stages train
+               mkdir -p "$RB/mirror/train"; cp -a "$RBL"/train/f3_factors.pt "$RB/mirror/train/" 2>/dev/null || true ;;
+      rbeval)  $RUN --stages eval ;;
+      rboracle) $RUN --stages oracle,rep ;;
+      rbover)  $RUN --stages overfit ;;
+      rbtts)   $RUN --stages ttscal,tts ;;
+      *) echo "unknown job $JOB"; exit 2 ;;
+    esac ;;
   *) echo "unknown job $JOB"; exit 2 ;;
 esac
