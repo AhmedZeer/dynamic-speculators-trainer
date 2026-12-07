@@ -79,13 +79,16 @@ case "$JOB" in
   rb*)
     RB=${RB:-/content/drive/MyDrive/dynspec-eagle3-v2/refresh-bench}
     RBL=${RBL:-/content/rb-local}
+    [ -f /content/rb.env ] && source /content/rb.env  # per-VM settings (GPU memory, RAM)
     RBARGS=${RBARGS:-}
     RUN="python scripts/refresh_bench/run.py --out $RB --local $RBL $RBARGS"
     case "$JOB" in
       rbprep)  $RUN --stages prepare,features
                mkdir -p "$RB/mirror"; cp -a "$RBL"/*.npz "$RBL"/*.json "$RBL/features" "$RB/mirror/" ;;
       rblast)  $RUN --stages lastfeat; cp -a "$RBL/features" "$RB/mirror/" ;;
-      rbtrain) $RUN --stages train
+      rbtrain|rbtrain_*)  # rbtrain_f3+last -> --arms f3,last
+               arms=${JOB#rbtrain}; arms=${arms#_}
+               $RUN --stages train ${arms:+--arms ${arms//+/,}}
                mkdir -p "$RB/mirror/train"; cp -a "$RBL"/train/f3_factors.pt "$RB/mirror/train/" 2>/dev/null || true ;;
       rbeval)  $RUN --stages eval ;;
       rboracle) $RUN --stages oracle,rep ;;
