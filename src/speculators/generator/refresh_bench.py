@@ -391,20 +391,73 @@ def plateaued(history, window=200, span=50, tolerance=0.01, minimum=400):
 
 
 class StaggeredDynamics:
-    """DynamicsLogger due at ``update + offset``: several generators trained
-    together never hold their parameter snapshots at the same time."""
+    """Loss-change allocation, update ratio and gradient share per component
+    (same definitions as ``dynamics.DynamicsLogger``), with the snapshots kept
+    on the CPU so a 0.6B-parameter generator fits next to vLLM on 40 GB. Due at
+    ``update + offset`` so generators trained together do not overlap."""
 
     def __init__(self, generator, interval, offset):
-        from speculators.generator.dynamics import DynamicsLogger  # noqa: PLC0415
+        from speculators.generator.compact import component_groups  # noqa: PLC0415
 
-        self.logger = DynamicsLogger(generator, interval=interval)
-        self.logger.due = lambda update: (update + 1 + offset) % interval == 0
+        self.groups = component_groups(generator)
+        self.interval, self.offset = interval, offset
+        self.pending = None  # (update, {group: [delta]}, {group: [grad]}) on CPU
+        self.before = self.grads = None
 
+    def due(self, update):
+        return (update + 1 + self.offset) % self.interval == 0
+
+    @staticmethod
+    def _grad(p):
+        return p.grad if p.grad is not None else torch.zeros_like(p)
+
+    @torch.no_grad()
     def pre_clip(self, update):
-        return self.logger.pre_clip(update)
+        metrics = {}
+        if self.pending is not None:
+            step, deltas, grads = self.pending
+            lca = {}
+            for name, ps in self.groups.items():
+                lca[name] = sum(
+                    float((0.5 * (g0.to(p.device) + self._grad(p).float()) * d.to(p.device))
+                          .sum())
+                    for p, g0, d in zip(ps, grads[name], deltas[name], strict=True))
+            total = sum(abs(v) for v in lca.values()) or 1.0
+            for name, value in lca.items():
+                metrics[f"dynamics/lca/{name}"] = value
+                metrics[f"dynamics/lca_share/{name}"] = abs(value) / total
+            metrics["dynamics/lca/total"] = sum(lca.values())
+            metrics["dynamics/lca_update"] = step + 1
+            self.pending = None
+        if self.due(update):
+            norms = {name: math.sqrt(sum(float(self._grad(p).float().pow(2).sum())
+                                         for p in ps))
+                     for name, ps in self.groups.items()}
+            total = math.sqrt(sum(v * v for v in norms.values())) or 1.0
+            for name, value in norms.items():
+                metrics[f"dynamics/grad_norm/{name}"] = value
+                metrics[f"dynamics/grad_share/{name}"] = (value / total) ** 2
+            self.before = {n: [p.detach().float().cpu() for p in ps]
+                           for n, ps in self.groups.items()}
+            self.grads = {n: [self._grad(p).detach().float().cpu() for p in ps]
+                          for n, ps in self.groups.items()}
+        return metrics
 
+    @torch.no_grad()
     def post_step(self, update):
-        return self.logger.post_step(update)
+        if self.before is None:
+            return {}
+        metrics, deltas = {}, {}
+        for name, ps in self.groups.items():
+            deltas[name] = [(p.detach().float() - b.to(p.device)).cpu()
+                            for p, b in zip(ps, self.before[name], strict=True)]
+            step = math.sqrt(sum(float(d.pow(2).sum()) for d in deltas[name]))
+            weight = math.sqrt(sum(float(b.pow(2).sum()) for b in self.before[name]))
+            metrics[f"dynamics/update_ratio/{name}"] = step / max(weight, 1e-12)
+            metrics[f"dynamics/update_norm/{name}"] = step
+        self.pending = (update, deltas, self.grads)
+        self.before = self.grads = None
+        return metrics
 
 
 class Arm:
