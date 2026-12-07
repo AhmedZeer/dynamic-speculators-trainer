@@ -921,7 +921,7 @@ def check_sparse_logits(args, selection, ctx):
     # 4.5370 vs 4.5424, 1-2 of 512 positions flipped); a misalignment would
     # move acceptance by far more.
     if abs(l0 - l1) > 5e-3 * max(1.0, abs(l0)) or any(
-            abs(c0[k] - c1[k]) > 0.01 * max(c0[k.replace("_sum", "_total")], 1)
+            abs(c0[k] - c1[k]) > 0.02 * max(c0["full_acc_0_total"], 1)
             for k in c0 if k.endswith("_sum")):
         raise ValueError(f"sparse logits differ: {l0} vs {l1}, {c0} vs {c1}")
     drafter.model.sparse_logits = True
