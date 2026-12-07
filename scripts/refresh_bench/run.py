@@ -44,6 +44,7 @@ from speculators.generator import refresh_bench as rb  # noqa: E402
 
 THINK_REPO = "erdem-erdem/dyn-spec-qwen3-8b-thinking-v1"
 THINK_RELEASE = "t0001-nemotron-100k"
+THINK_REVISION = "b927a3dd9e9b41416d29254a030e6dcf18fee336"
 TRAIN_PER_DOMAIN = 6000
 VAL_SUBSETS, TEST_SUBSETS = (0, 2, 4), (1, 3, 5)
 PAIRED_PER_DOMAIN = 30
@@ -76,14 +77,15 @@ def release_index(repo, release, revision, token):
     return out
 
 
-def read_artifact(repo, artifact, token, columns):
+def read_artifact(repo, artifact, token, columns, revision=THINK_REVISION):
     import hashlib  # noqa: PLC0415
 
     import pyarrow.parquet as pq  # noqa: PLC0415
     from huggingface_hub import hf_hub_download  # noqa: PLC0415
 
     path = Path(hf_hub_download(repo, artifact["path"], repo_type="dataset",
-                                revision=artifact["revision"], token=token))
+                                revision=artifact.get("revision", revision),
+                                token=token))
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for block in iter(lambda: handle.read(1 << 24), b""):
@@ -102,6 +104,8 @@ def scan(repo, index, token, wanted):
         table = read_artifact(repo, artifact, token,
                               ["prompt_length", "metadata", "seq_len"])
         for position, item in enumerate(table.to_pylist()):
+            if isinstance(item["metadata"], str):
+                item["metadata"] = json.loads(item["metadata"])
             rows.append({"key": f"{domain}-{subset:05d}/{split}/{position}",
                          "domain": domain, "subset": subset, "split": split,
                          "position": position, "path": artifact["path"],
@@ -144,7 +148,7 @@ def stage_prepare(args):
     target = args.out / "selection.json"
     if target.exists():
         return json.loads(target.read_text())
-    token = os.environ.get("HF_TOKEN")
+    token = os.environ.get("THINK_HF_TOKEN") or os.environ.get("HF_TOKEN")
     index = release_index(THINK_REPO, THINK_RELEASE, args.revision, token)
     log(f"release: {len(index)} artifacts; splits "
         f"{sorted({(s, sp) for _, s, sp, _ in index})}")
@@ -895,7 +899,7 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--local", type=Path, default=Path("/content/rb-local"))
     parser.add_argument("--stages", required=True)
-    parser.add_argument("--revision", default="main",
+    parser.add_argument("--revision", default=THINK_REVISION,
                         help="pinned revision of the thinking release")
     parser.add_argument("--train-per-domain", type=int, default=TRAIN_PER_DOMAIN)
     parser.add_argument("--train-rows", type=int, default=0,

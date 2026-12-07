@@ -90,7 +90,9 @@ case "$JOB" in
                arms=${JOB#rbtrain}; arms=${arms#_}
                $RUN --stages train ${arms:+--arms ${arms//+/,}}
                mkdir -p "$RB/mirror/train"; cp -a "$RBL"/train/f3_factors.pt "$RB/mirror/train/" 2>/dev/null || true ;;
-      rbeval)  $RUN --stages eval ;;
+      rbeval|rbeval_*)  # rbeval_f1+f2+f3+g-last+g-last:null -> --eval-arms f1,f2,...
+               arms=${JOB#rbeval}; arms=${arms#_}
+               $RUN --stages eval ${arms:+--eval-arms ${arms//+/,}} ;;
       rboracle) $RUN --stages oracle,rep ;;
       rbover)  $RUN --stages overfit ;;
       rbtts)   $RUN --stages ttscal,tts ;;
