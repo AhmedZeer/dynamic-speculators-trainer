@@ -566,7 +566,7 @@ class Arm:
 
 def train_cuts(drafter, states, rows, cuts, order, arms, *, batch_size=16,
                warmup=100, clip=0.85, log=print, checkpoint_every=100,
-               max_updates=None, noise=True):
+               max_updates=None, noise=True, context=None):
     """Train ``arms`` together on batches of ``order`` (row keys, repeated
     cyclically when ``max_updates`` exceeds one pass): each row's states are
     extracted once and used by every arm. Loss on [p + c, p + c + 256).
@@ -600,8 +600,8 @@ def train_cuts(drafter, states, rows, cuts, order, arms, *, batch_size=16,
             value = 0.0
             if arm.generator is None:
                 for item in batches:
-                    loss, _ = drafter.forward(drafter.batch([item], noise=noise),
-                                              arm.params)
+                    loss, _ = drafter.forward(
+                        capped_batch(drafter, item, context, noise), arm.params)
                     (loss / batch_size).backward()
                     value += float(loss.detach()) / batch_size
             else:
@@ -610,8 +610,8 @@ def train_cuts(drafter, states, rows, cuts, order, arms, *, batch_size=16,
                 leaves = {n: tuple(v.detach().requires_grad_(True) for v in pair)
                           for n, pair in factors.items()}
                 for i, item in enumerate(batches):
-                    loss, _ = drafter.forward(drafter.batch([item], noise=noise),
-                                              single(leaves, i))
+                    loss, _ = drafter.forward(
+                        capped_batch(drafter, item, context, noise), single(leaves, i))
                     (loss / batch_size).backward()
                     value += float(loss.detach()) / batch_size
                 kept = [(v, leaf.grad) for n, pair in factors.items()
@@ -705,7 +705,7 @@ def fresh_lora(shapes, rank, device, seed):
     return out
 
 
-def window_batch(drafter, payload, row, begin, end, lo, hi):
+def window_batch(drafter, payload, row, begin, end, lo, hi, noise=False):
     """Like Drafter.batch for one row, with the input starting at ``begin``
     (true position ids kept) so a long walk's context can be capped."""
     ids = payload["token_ids"][begin:end]
@@ -721,8 +721,21 @@ def window_batch(drafter, payload, row, begin, end, lo, hi):
     total = (len(sample["input_ids"]) + drafter.block - 1) // drafter.block * drafter.block
     width = sample["verifier_last_hidden_states"].shape[-1]
     batch = CollateFn(total, width, dtype=drafter.dtype)([sample])
-    return {k: v.to(drafter.device) for k, v in batch.items()
-            if isinstance(v, torch.Tensor)}
+    batch = {k: v.to(drafter.device) for k, v in batch.items()
+             if isinstance(v, torch.Tensor)}
+    if noise and drafter.noise_std:
+        x = batch["hidden_states"]
+        batch["hidden_states"] = x + 2 * (torch.rand_like(x) - 0.5) * drafter.noise_std
+    return batch
+
+
+def capped_batch(drafter, item, context, noise=False):
+    """Drafter batch for (payload, row, end, lo, hi) whose input starts at most
+    ``context`` tokens before ``lo`` (true position ids kept); None = full."""
+    payload, row, end, lo, hi = item
+    if context is None or lo - context <= 0:
+        return drafter.batch([item], noise=noise)
+    return window_batch(drafter, payload, row, lo - context, end, lo, hi, noise=noise)
 
 
 def tts_walk(drafter, payload, row, *, rank, lr, until, context=2048, seed=0,
@@ -772,6 +785,16 @@ def tts_walk(drafter, payload, row, *, rank, lr, until, context=2048, seed=0,
             log(f"tts r={rank} lr={lr:g} {row['key']}: offset {i - p}, "
                 f"{rounds} rounds, {time.perf_counter() - started:.0f}s")
     return result, rounds, time.perf_counter() - started
+
+
+def fit_capped(drafter, payload, row, start, *, end, lo, hi, steps, lr):
+    """``headroom.fit`` (full family) with the input starting at ``lo``."""
+    adapter = hr.AdapterFit(start, "full", drafter.device, lr=lr)
+    batch = window_batch(drafter, payload, row, lo if lo > 0 else 0, end, lo, hi) \
+        if lo > row["prompt_length"] else drafter.batch([(payload, row, end, lo, hi)])
+    for _ in range(steps):
+        adapter.step(drafter, batch)
+    return adapter.detached()
 
 
 def tts_window(result, c):

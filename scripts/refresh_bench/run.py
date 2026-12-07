@@ -421,7 +421,7 @@ def stage_train(args, selection, ctx):
             checkpoint=checkpoint, every=probe_every(args, name, generator, selection)))
     started = time.perf_counter()
     rb.train_cuts(ctx["drafter"], states, rows, selection["train_cuts"], order, arms,
-                  batch_size=args.batch_size, log=log)
+                  batch_size=args.batch_size, log=log, context=args.train_context or None)
     states.close()
     for arm in arms:
         write_json(args.out / "train" / f"{arm.name}.json", {
@@ -605,8 +605,9 @@ def stage_oracle(args, selection, ctx):
             for c in selection["eval_cuts"][key]:
                 if c == 0:
                     continue
-                adapter = hr.fit(drafter, payload, row, start, "full", end=p + c, lo=p,
-                                 hi=p + c, steps=ORACLE_STEPS, lr=ORACLE_LR)
+                lo = p if not args.train_context else max(p, p + c - args.train_context)
+                adapter = rb.fit_capped(drafter, payload, row, start, end=p + c, lo=lo,
+                                        hi=p + c, steps=ORACLE_STEPS, lr=ORACLE_LR)
                 fitted[c] = {n: tuple(t.half().cpu() for t in pair)
                              for n, pair in adapter.items()}
                 items += rb.score_static(drafter, payload, row, adapter, [c], "oracle")
@@ -788,7 +789,8 @@ def stage_overfit(args, selection, ctx):
             arm.generator.to(ctx["drafter"].device)
         rb.train_cuts(ctx["drafter"], states, rows, cuts, order, [arm],
                       batch_size=args.batch_size, log=log, noise=False,
-                      max_updates=args.overfit_max_updates)
+                      max_updates=args.overfit_max_updates,
+                      context=args.train_context or None)
         score_overfit(args, ctx, arm, keys, rows, states, cuts, out)
         if arm.generator is not None:
             arm.generator.cpu()
@@ -948,6 +950,9 @@ def main():
                         help="subsample the training cut rows (0 = all)")
     parser.add_argument("--arms", default="f3,last,ub512,ub1024,ub2048")
     parser.add_argument("--batch-size", type=int, default=16)
+    parser.add_argument("--train-context", type=int, default=0,
+                        help="cap on drafter input tokens before the loss span when "
+                             "training (and the oracle's fitted prefix); 0 = full")
     parser.add_argument("--dynamics-every", type=int, default=25)
     parser.add_argument("--eval-arms", default="f1,f2,f3")
     parser.add_argument("--eval-sets", default="long,short")
