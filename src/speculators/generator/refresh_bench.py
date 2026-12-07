@@ -428,7 +428,8 @@ class Arm:
         else:
             self.flat = [p for p in generator.parameters() if p.requires_grad]
             if codes is not None:
-                self.flat += list(codes.parameters())
+                seen = {id(p) for p in self.flat}
+                self.flat += [p for p in codes.parameters() if id(p) not in seen]
         self.optimizer = torch.optim.AdamW(self.flat, lr=lr, weight_decay=weight_decay)
         self.progress, self.history, self.extra, self.done = 0, [], [], False
         if checkpoint is not None and Path(checkpoint).exists():

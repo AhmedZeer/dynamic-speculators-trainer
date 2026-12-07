@@ -763,7 +763,8 @@ def stage_overfit(args, selection, ctx):
                   "stop": stop, "dynamics": rb.StaggeredDynamics(
                       generator.inner, args.dynamics_every, offset=i * 5)}
         if source == "codes":
-            codes = hr.FreeCodes(len(keys), 64).to(ctx["drafter"].device)
+            codes = hr.FreeCodes(len(keys), 64)
+            generator.codes_module = codes  # moves with the generator
             arms.append(rb.Arm(kind, codes=codes, index=index, **common))
             continue
         inputs = training_inputs(args, source, selection, states, rows)
@@ -776,21 +777,34 @@ def stage_overfit(args, selection, ctx):
             def inputs(key, f=base_inputs, d=donor):  # noqa: E731
                 return f(d[key])
         arms.append(rb.Arm(kind, inputs=inputs, **common))
-    if arms:
-        order = list(keys)
-        random.Random(42).shuffle(order)
-        rb.train_cuts(ctx["drafter"], states, rows, cuts, order, arms,
+    for arm in arms:
+        if arm.generator is not None:
+            arm.generator.cpu()
+    torch.cuda.empty_cache()
+    order = list(keys)
+    random.Random(42).shuffle(order)
+    for arm in arms:  # one at a time: big generators do not fit together in 40 GB
+        if arm.generator is not None:
+            arm.generator.to(ctx["drafter"].device)
+        rb.train_cuts(ctx["drafter"], states, rows, cuts, order, [arm],
                       batch_size=args.batch_size, log=log, noise=False,
                       max_updates=args.overfit_max_updates)
-    # Score every finished kind on the same 128 rows.
+        score_overfit(args, ctx, arm, keys, rows, states, cuts, out)
+        if arm.generator is not None:
+            arm.generator.cpu()
+            arm.optimizer.state.clear()
+            torch.cuda.empty_cache()
+    states.close()
+
+
+def score_overfit(args, ctx, arm, keys, rows, states, cuts, out):
+    """Score one trained kind on the same 128 rows."""
     drafter = ctx["drafter"]
-    for kind in kinds:
-        target = out / f"{kind}.json"
-        if target.exists():
-            continue
-        arm = next((a for a in arms if a.name == kind), None)
-        if arm is None:
-            continue
+    kind = arm.name
+    target = out / f"{kind}.json"
+    if target.exists():
+        return
+    if True:
         scores = []
         for key in keys:
             row, payload = rows[key], states.get(key)
@@ -815,7 +829,6 @@ def stage_overfit(args, selection, ctx):
                             "start_tau": hr.mean_tau(start_scores)})
         log(f"overfit {kind}: tau {hr.mean_tau(start_scores):.4f} -> "
             f"{hr.mean_tau(scores):.4f} after {arm.progress} updates")
-    states.close()
 
 
 # ---------------------------------------------------------------------- TTS
