@@ -467,7 +467,7 @@ class Arm:
 
     def __init__(self, name, *, start=None, generator=None, inputs=None, codes=None,
                  index=None, lr=1e-4, weight_decay=0.01, dynamics=None,
-                 checkpoint=None, stop=None, every=None):
+                 checkpoint=None, stop=None, every=None, offload=True):
         self.name, self.generator, self.inputs = name, generator, inputs
         self.codes, self.index, self.dynamics = codes, index, dynamics
         self.checkpoint, self.stop, self.every = checkpoint, stop, every
@@ -483,7 +483,19 @@ class Arm:
             if codes is not None:
                 seen = {id(p) for p in self.flat}
                 self.flat += [p for p in codes.parameters() if id(p) not in seen]
-        self.optimizer = torch.optim.AdamW(self.flat, lr=lr, weight_decay=weight_decay)
+        # Generators keep AdamW on the CPU (fp32 master copy + moments): a
+        # 0.6B-parameter generator's optimizer does not fit next to vLLM in 40 GB.
+        self.offload = generator is not None and offload
+        if self.offload:
+            pin = torch.cuda.is_available()
+            self.master = [(lambda t: t.pin_memory() if pin else t)(
+                               p.detach().float().cpu()).requires_grad_(True)
+                           for p in self.flat]
+            self.optimizer = torch.optim.AdamW(self.master, lr=lr,
+                                               weight_decay=weight_decay)
+        else:
+            self.optimizer = torch.optim.AdamW(self.flat, lr=lr,
+                                               weight_decay=weight_decay)
         self.progress, self.history, self.extra, self.done = 0, [], [], False
         if checkpoint is not None and Path(checkpoint).exists():
             self.load(checkpoint)
@@ -517,9 +529,28 @@ class Arm:
             self.generator.load_state_dict(saved["model"])
             if self.codes is not None:
                 self.codes.load_state_dict(saved["codes"])
+        if self.offload:
+            with torch.no_grad():
+                for q, p in zip(self.master, self.flat, strict=True):
+                    q.copy_(p.detach().float().cpu())
         self.optimizer.load_state_dict(saved["optimizer"])
         self.progress, self.history = saved["progress"], saved["history"]
         self.extra, self.done = saved["extra"], saved.get("done", False)
+
+    def step(self, clip):
+        torch.nn.utils.clip_grad_norm_(self.flat, clip)
+        if not self.offload:
+            self.optimizer.step()
+            return
+        for q, p in zip(self.master, self.flat, strict=True):
+            q.grad = (p.grad.detach().float().cpu() if p.grad is not None
+                      else torch.zeros_like(q))
+            p.grad = None
+        self.optimizer.step()
+        with torch.no_grad():
+            for q, p in zip(self.master, self.flat, strict=True):
+                p.copy_(q.to(p.device, non_blocking=True))
+                q.grad = None
 
     def factors(self):
         return {n: tuple(t.detach() for t in p) for n, p in self.params.items()}
@@ -589,8 +620,7 @@ def train_cuts(drafter, states, rows, cuts, order, arms, *, batch_size=16,
                 torch.autograd.backward([v for v, _ in kept], [g for _, g in kept])
                 del factors, leaves, kept
             metrics = arm.dynamics.pre_clip(update) if arm.dynamics is not None else {}
-            torch.nn.utils.clip_grad_norm_(arm.flat, clip)
-            arm.optimizer.step()
+            arm.step(clip)
             if arm.dynamics is not None:
                 metrics.update(arm.dynamics.post_step(update))
             arm.history.append(value)
