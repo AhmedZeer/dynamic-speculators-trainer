@@ -901,6 +901,29 @@ def stage_tts(args, selection, ctx):
             log(f"tts r{rank} {key}: {n} rounds, {seconds:.0f}s")
 
 
+def check_sparse_logits(args, selection, ctx):
+    """Turn on span-only logits in the drafter after checking, on one short row,
+    that loss and counts match the full computation."""
+    st, drafter = stores(args), ctx["drafter"]
+    key = selection["short"][0]
+    row = st["short"].row(key)
+    payload = ctx["extractor"].extract_many([row])[key]
+    p, end = row["prompt_length"], len(row["input_ids"])
+    batch = drafter.batch([(payload, row, end, p + 256, min(p + 768, end))])
+    out = []
+    for sparse in (False, True):
+        drafter.model.sparse_logits = sparse
+        with torch.no_grad():
+            loss, metrics = drafter.forward(batch, ctx["static"])
+        out.append((float(loss), hr.counts(metrics)))
+    (l0, c0), (l1, c1) = out
+    if abs(l0 - l1) > 1e-3 * max(1.0, abs(l0)) or any(
+            abs(c0[k] - c1[k]) > 0.5 for k in c0):
+        raise ValueError(f"sparse logits differ: {l0} vs {l1}, {c0} vs {c1}")
+    drafter.model.sparse_logits = True
+    log(f"sparse logits check passed: loss {l0:.5f} vs {l1:.5f}")
+
+
 # --------------------------------------------------------------------- main
 
 GPU_FREE = {"features": stage_features}
@@ -958,6 +981,7 @@ def main():
         static = hr.load_static_factors(base.r01_checkpoint(args.out), drafter.paths)
         static = {n: tuple(t.to(drafter.device) for t in p) for n, p in static.items()}
         ctx = {"extractor": extractor, "drafter": drafter, "static": static}
+        check_sparse_logits(args, selection, ctx)
         for stage in rest:
             log(f"stage {stage}: start")
             STAGES[stage](args, selection, ctx)
