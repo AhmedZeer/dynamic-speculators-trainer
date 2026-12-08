@@ -1,0 +1,6 @@
+job train exit 1
+started 20261208T170802Z finished 20261208T171529Z
+git 36daa693b554178945c6ee59d36b34d029936d9a
+image vllm/vllm-openai:v0.31.0
+args  arms= eval_arms=
+NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB

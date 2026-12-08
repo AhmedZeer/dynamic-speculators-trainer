@@ -1,0 +1,6 @@
+{
+  "arm": "d16-chat-p3",
+  "fallback": "d4-chat",
+  "rows": 8,
+  "updates": 0
+}

@@ -1,0 +1,5 @@
+# Timestamp: 2026-12-08T17:09:19.894001+00:00
+# Python: /usr/bin/python3
+# Git SHA: unknown
+# vllm: 0.31.0
+/usr/bin/python3 -m vllm.entrypoints.cli.main serve /root/.cache/huggingface/hub/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218 --speculative_config '{"method": "extract_hidden_states", "num_speculative_tokens": 1, "draft_model_config": {"hf_config": {"eagle_aux_hidden_state_layer_ids": [2, 18, 33, 36]}}}' --kv_transfer_config '{"kv_connector": "ExampleHiddenStatesConnector", "kv_role": "kv_producer", "kv_connector_extra_config": {"shared_storage_path": "/tmp/headroom-states-1227"}}' --enable-scale-out --api-server-count 9 --renderer-num-workers 2 --served-model-name Qwen/Qwen3-8B --host 127.0.0.1 --port 8000 --dtype bfloat16 --max-model-len 20481 --max-num-batched-tokens 20481 --max-num-seqs 128 --gpu-memory-utilization 0.3 --enforce-eager --no-enable-prefix-caching --no-enable-chunked-prefill

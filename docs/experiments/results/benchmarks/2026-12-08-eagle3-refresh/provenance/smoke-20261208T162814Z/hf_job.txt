@@ -1,0 +1,5 @@
+job smoke exit 0
+started 20261208T162814Z finished 20261208T162908Z
+git eba89d7a6deed91e6032f7a5825d782d4af5347e
+image vllm/vllm-openai:v0.31.0
+args  arms= eval_arms=

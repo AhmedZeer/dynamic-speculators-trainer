@@ -1,0 +1,6 @@
+{
+  "arm": "d16-stem-p3",
+  "fallback": "d4-stem",
+  "rows": 64,
+  "updates": 0
+}
