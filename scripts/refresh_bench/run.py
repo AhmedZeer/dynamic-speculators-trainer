@@ -1032,6 +1032,8 @@ def run_stages(args, stages):
         drafter = base.drafter_for(target_path, drafter_path)
         static = hr.load_static_factors(base.r01_checkpoint(args.out), drafter.paths)
         static = {n: tuple(t.to(drafter.device) for t in p) for n, p in static.items()}
+        # Logits and targets only on the loss span: the loss reads nothing else.
+        drafter.model.sparse_logits = True
         ctx = {"extractor": extractor, "drafter": drafter, "static": static}
         for stage in rest:
             log(f"stage {stage}: start")

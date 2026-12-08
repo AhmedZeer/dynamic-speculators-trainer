@@ -13,7 +13,7 @@ ROOT=${ROOT:-/data/rb}
 OUT=$ROOT/out
 RBL=$ROOT/local
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
-export RB_JOB=$JOB HF_HUB_ENABLE_HF_TRANSFER=0 TOKENIZERS_PARALLELISM=false PYTHONUNBUFFERED=1
+export RB_JOB=$JOB PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True HF_HUB_ENABLE_HF_TRANSFER=0 TOKENIZERS_PARALLELISM=false PYTHONUNBUFFERED=1
 
 PY=$(command -v python3 || command -v python)
 pipi() {  # the vLLM image installs with uv and may ship without pip
