@@ -1029,6 +1029,9 @@ def run_stages(args, stages):
         return 0
     target_path, drafter_path = base.models()
     with base.Extractor(args, target_path) as extractor:
+        # Expandable segments for this process only: vLLM's hidden-states connector
+        # refuses them, so they cannot go in the environment it inherits.
+        torch.cuda.memory._set_allocator_settings("expandable_segments:True")  # noqa: SLF001
         drafter = base.drafter_for(target_path, drafter_path)
         static = hr.load_static_factors(base.r01_checkpoint(args.out), drafter.paths)
         static = {n: tuple(t.to(drafter.device) for t in p) for n, p in static.items()}
