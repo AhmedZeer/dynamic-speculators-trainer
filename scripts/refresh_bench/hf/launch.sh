@@ -25,5 +25,6 @@ exec $HF jobs run --flavor "$FLAVOR" --timeout "$TIMEOUT" --detach \
   --secrets HF_TOKEN --secrets THINK_HF_TOKEN \
   -e RB_BUCKET="$RB_BUCKET" -e RB_SHA="$SHA" -e RB_IMAGE="$IMAGE" \
   -e RBARGS="${RBARGS:-}" -e ARMS="${ARMS:-}" -e EVAL_ARMS="${EVAL_ARMS:-}" \
-  "$IMAGE" bash -c "set -e; git clone -q $URL /repo; cd /repo; git checkout -q \$RB_SHA; \
+  "$IMAGE" bash -c "set -e; command -v git >/dev/null || \
+(apt-get update -qq && apt-get install -y -qq git >/dev/null); git clone -q $URL /repo; cd /repo; git checkout -q \$RB_SHA; \
 exec bash scripts/refresh_bench/hf/job.sh $JOB"
