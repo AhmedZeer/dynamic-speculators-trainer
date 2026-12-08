@@ -67,6 +67,13 @@ case "$JOB" in
   last)    "${RUN[@]}" "${EXTRA[@]}" --stages lastfeat ;;
   train)   "${RUN[@]}" "${EXTRA[@]}" --stages train ${ARMS:+--arms "$ARMS"} ;;
   eval)    "${RUN[@]}" "${EXTRA[@]}" --stages eval ${EVAL_ARMS:+--eval-arms "$EVAL_ARMS"} ;;
+  evalall) # main arms on every long-test row and the short test, then the input
+           # controls on the paired subset (two passes, one job)
+           G="g-last,g-ub512,g-ub1024,g-ub2048"
+           "${RUN[@]}" "${EXTRA[@]}" --stages eval --eval-arms "f1,f2,f3,$G"
+           C=$(for g in ${G//,/ }; do printf '%s:null,%s:shuffled,%s:neighbour,' $g $g $g; done)
+           "${RUN[@]}" "${EXTRA[@]}" --stages eval --eval-sets long --eval-rows paired \
+             --eval-arms "${C%,}" ;;
   oracle)  "${RUN[@]}" "${EXTRA[@]}" --stages oracle,rep ;;
   overfit) "${RUN[@]}" "${EXTRA[@]}" --stages overfit ;;
   ttscal)  "${RUN[@]}" "${EXTRA[@]}" --stages ttscal ;;
