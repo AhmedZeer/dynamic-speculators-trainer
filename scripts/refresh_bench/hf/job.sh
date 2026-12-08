@@ -14,13 +14,22 @@ RBL=$ROOT/local
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 export HF_HUB_ENABLE_HF_TRANSFER=0 TOKENIZERS_PARALLELISM=false PYTHONUNBUFFERED=1
 
+PY=$(command -v python3 || command -v python)
+pipi() {  # the vLLM image installs with uv and may ship without pip
+  if "$PY" -m pip --version >/dev/null 2>&1; then "$PY" -m pip install -q "$@"
+  else uv pip install --system --python "$PY" -q "$@"; fi
+}
 t0=$SECONDS
-python -m pip install -q -e ./hs_connectors
-python -m pip install -q -e '.[generator]'
-python -m venv /opt/hfcli && /opt/hfcli/bin/pip install -q 'huggingface_hub>=1.4'
-HF=/opt/hfcli/bin/hf
-echo "install: $((SECONDS - t0)) s"
-python -c 'import torch, vllm; print("torch", torch.__version__, "|", torch.cuda.get_device_name(0) if torch.cuda.is_available() else "no GPU", "| vllm", vllm.__version__)'
+pipi -e ./hs_connectors
+pipi -e '.[generator]'
+if command -v hf >/dev/null && hf buckets --help >/dev/null 2>&1; then HF=hf
+else
+  if command -v uv >/dev/null; then uv venv -q /opt/hfcli && uv pip install -q --python /opt/hfcli/bin/python 'huggingface_hub>=1.4'
+  else "$PY" -m venv /opt/hfcli && /opt/hfcli/bin/pip install -q 'huggingface_hub>=1.4'; fi
+  HF=/opt/hfcli/bin/hf
+fi
+echo "install: $((SECONDS - t0)) s; python $PY; hf $HF"
+"$PY" -c 'import torch, vllm, huggingface_hub as h; print("torch", torch.__version__, "|", torch.cuda.get_device_name(0) if torch.cuda.is_available() else "no GPU", "| vllm", vllm.__version__, "| hub", h.__version__)'
 
 mkdir -p "$OUT" "$RBL"
 t0=$SECONDS
@@ -48,11 +57,11 @@ finish() {
 trap finish EXIT
 trap 'exit 143' TERM
 
-RUN=(python scripts/refresh_bench/run.py --out "$OUT" --local "$RBL")
+RUN=("$PY" scripts/refresh_bench/run.py --out "$OUT" --local "$RBL")
 # shellcheck disable=SC2206
 EXTRA=(${RBARGS:-})
 case "$JOB" in
-  smoke)   python -c 'import speculators.generator.refresh_bench' ;;
+  smoke)   "$PY" -c 'import speculators.generator.refresh_bench' ;;
   prep)    "${RUN[@]}" "${EXTRA[@]}" --stages prepare,features ;;
   last)    "${RUN[@]}" "${EXTRA[@]}" --stages lastfeat ;;
   train)   "${RUN[@]}" "${EXTRA[@]}" --stages train ${ARMS:+--arms "$ARMS"} ;;
