@@ -391,73 +391,20 @@ def plateaued(history, window=200, span=50, tolerance=0.01, minimum=400):
 
 
 class StaggeredDynamics:
-    """Loss-change allocation, update ratio and gradient share per component
-    (same definitions as ``dynamics.DynamicsLogger``), with the snapshots kept
-    on the CPU so a 0.6B-parameter generator fits next to vLLM on 40 GB. Due at
-    ``update + offset`` so generators trained together do not overlap."""
+    """DynamicsLogger due at ``update + offset``: several generators trained
+    together never hold their parameter snapshots at the same time."""
 
     def __init__(self, generator, interval, offset):
-        from speculators.generator.compact import component_groups  # noqa: PLC0415
+        from speculators.generator.dynamics import DynamicsLogger  # noqa: PLC0415
 
-        self.groups = component_groups(generator)
-        self.interval, self.offset = interval, offset
-        self.pending = None  # (update, {group: [delta]}, {group: [grad]}) on CPU
-        self.before = self.grads = None
+        self.logger = DynamicsLogger(generator, interval=interval)
+        self.logger.due = lambda update: (update + 1 + offset) % interval == 0
 
-    def due(self, update):
-        return (update + 1 + self.offset) % self.interval == 0
-
-    @staticmethod
-    def _grad(p):
-        return p.grad if p.grad is not None else torch.zeros_like(p)
-
-    @torch.no_grad()
     def pre_clip(self, update):
-        metrics = {}
-        if self.pending is not None:
-            step, deltas, grads = self.pending
-            lca = {}
-            for name, ps in self.groups.items():
-                lca[name] = sum(
-                    float((0.5 * (g0.to(p.device) + self._grad(p).float()) * d.to(p.device))
-                          .sum())
-                    for p, g0, d in zip(ps, grads[name], deltas[name], strict=True))
-            total = sum(abs(v) for v in lca.values()) or 1.0
-            for name, value in lca.items():
-                metrics[f"dynamics/lca/{name}"] = value
-                metrics[f"dynamics/lca_share/{name}"] = abs(value) / total
-            metrics["dynamics/lca/total"] = sum(lca.values())
-            metrics["dynamics/lca_update"] = step + 1
-            self.pending = None
-        if self.due(update):
-            norms = {name: math.sqrt(sum(float(self._grad(p).float().pow(2).sum())
-                                         for p in ps))
-                     for name, ps in self.groups.items()}
-            total = math.sqrt(sum(v * v for v in norms.values())) or 1.0
-            for name, value in norms.items():
-                metrics[f"dynamics/grad_norm/{name}"] = value
-                metrics[f"dynamics/grad_share/{name}"] = (value / total) ** 2
-            self.before = {n: [p.detach().float().cpu() for p in ps]
-                           for n, ps in self.groups.items()}
-            self.grads = {n: [self._grad(p).detach().float().cpu() for p in ps]
-                          for n, ps in self.groups.items()}
-        return metrics
+        return self.logger.pre_clip(update)
 
-    @torch.no_grad()
     def post_step(self, update):
-        if self.before is None:
-            return {}
-        metrics, deltas = {}, {}
-        for name, ps in self.groups.items():
-            deltas[name] = [(p.detach().float() - b.to(p.device)).cpu()
-                            for p, b in zip(ps, self.before[name], strict=True)]
-            step = math.sqrt(sum(float(d.pow(2).sum()) for d in deltas[name]))
-            weight = math.sqrt(sum(float(b.pow(2).sum()) for b in self.before[name]))
-            metrics[f"dynamics/update_ratio/{name}"] = step / max(weight, 1e-12)
-            metrics[f"dynamics/update_norm/{name}"] = step
-        self.pending = (update, deltas, self.grads)
-        self.before = self.grads = None
-        return metrics
+        return self.logger.post_step(update)
 
 
 class Arm:
@@ -467,7 +414,7 @@ class Arm:
 
     def __init__(self, name, *, start=None, generator=None, inputs=None, codes=None,
                  index=None, lr=1e-4, weight_decay=0.01, dynamics=None,
-                 checkpoint=None, stop=None, every=None, offload=True):
+                 checkpoint=None, stop=None, every=None):
         self.name, self.generator, self.inputs = name, generator, inputs
         self.codes, self.index, self.dynamics = codes, index, dynamics
         self.checkpoint, self.stop, self.every = checkpoint, stop, every
@@ -481,21 +428,8 @@ class Arm:
         else:
             self.flat = [p for p in generator.parameters() if p.requires_grad]
             if codes is not None:
-                seen = {id(p) for p in self.flat}
-                self.flat += [p for p in codes.parameters() if id(p) not in seen]
-        # Generators keep AdamW on the CPU (fp32 master copy + moments): a
-        # 0.6B-parameter generator's optimizer does not fit next to vLLM in 40 GB.
-        self.offload = generator is not None and offload
-        if self.offload:
-            pin = torch.cuda.is_available()
-            self.master = [(lambda t: t.pin_memory() if pin else t)(
-                               p.detach().float().cpu()).requires_grad_(True)
-                           for p in self.flat]
-            self.optimizer = torch.optim.AdamW(self.master, lr=lr,
-                                               weight_decay=weight_decay)
-        else:
-            self.optimizer = torch.optim.AdamW(self.flat, lr=lr,
-                                               weight_decay=weight_decay)
+                self.flat += list(codes.parameters())
+        self.optimizer = torch.optim.AdamW(self.flat, lr=lr, weight_decay=weight_decay)
         self.progress, self.history, self.extra, self.done = 0, [], [], False
         if checkpoint is not None and Path(checkpoint).exists():
             self.load(checkpoint)
@@ -529,28 +463,9 @@ class Arm:
             self.generator.load_state_dict(saved["model"])
             if self.codes is not None:
                 self.codes.load_state_dict(saved["codes"])
-        if self.offload:
-            with torch.no_grad():
-                for q, p in zip(self.master, self.flat, strict=True):
-                    q.copy_(p.detach().float().cpu())
         self.optimizer.load_state_dict(saved["optimizer"])
         self.progress, self.history = saved["progress"], saved["history"]
         self.extra, self.done = saved["extra"], saved.get("done", False)
-
-    def step(self, clip):
-        torch.nn.utils.clip_grad_norm_(self.flat, clip)
-        if not self.offload:
-            self.optimizer.step()
-            return
-        for q, p in zip(self.master, self.flat, strict=True):
-            q.grad = (p.grad.detach().float().cpu() if p.grad is not None
-                      else torch.zeros_like(q))
-            p.grad = None
-        self.optimizer.step()
-        with torch.no_grad():
-            for q, p in zip(self.master, self.flat, strict=True):
-                p.copy_(q.to(p.device, non_blocking=True))
-                q.grad = None
 
     def factors(self):
         return {n: tuple(t.detach() for t in p) for n, p in self.params.items()}
@@ -566,7 +481,7 @@ class Arm:
 
 def train_cuts(drafter, states, rows, cuts, order, arms, *, batch_size=16,
                warmup=100, clip=0.85, log=print, checkpoint_every=100,
-               max_updates=None, noise=True, context=None):
+               max_updates=None, noise=True):
     """Train ``arms`` together on batches of ``order`` (row keys, repeated
     cyclically when ``max_updates`` exceeds one pass): each row's states are
     extracted once and used by every arm. Loss on [p + c, p + c + 256).
@@ -600,8 +515,8 @@ def train_cuts(drafter, states, rows, cuts, order, arms, *, batch_size=16,
             value = 0.0
             if arm.generator is None:
                 for item in batches:
-                    loss, _ = drafter.forward(
-                        capped_batch(drafter, item, context, noise), arm.params)
+                    loss, _ = drafter.forward(drafter.batch([item], noise=noise),
+                                              arm.params)
                     (loss / batch_size).backward()
                     value += float(loss.detach()) / batch_size
             else:
@@ -610,8 +525,8 @@ def train_cuts(drafter, states, rows, cuts, order, arms, *, batch_size=16,
                 leaves = {n: tuple(v.detach().requires_grad_(True) for v in pair)
                           for n, pair in factors.items()}
                 for i, item in enumerate(batches):
-                    loss, _ = drafter.forward(
-                        capped_batch(drafter, item, context, noise), single(leaves, i))
+                    loss, _ = drafter.forward(drafter.batch([item], noise=noise),
+                                              single(leaves, i))
                     (loss / batch_size).backward()
                     value += float(loss.detach()) / batch_size
                 kept = [(v, leaf.grad) for n, pair in factors.items()
@@ -620,7 +535,8 @@ def train_cuts(drafter, states, rows, cuts, order, arms, *, batch_size=16,
                 torch.autograd.backward([v for v, _ in kept], [g for _, g in kept])
                 del factors, leaves, kept
             metrics = arm.dynamics.pre_clip(update) if arm.dynamics is not None else {}
-            arm.step(clip)
+            torch.nn.utils.clip_grad_norm_(arm.flat, clip)
+            arm.optimizer.step()
             if arm.dynamics is not None:
                 metrics.update(arm.dynamics.post_step(update))
             arm.history.append(value)
@@ -705,7 +621,7 @@ def fresh_lora(shapes, rank, device, seed):
     return out
 
 
-def window_batch(drafter, payload, row, begin, end, lo, hi, noise=False):
+def window_batch(drafter, payload, row, begin, end, lo, hi):
     """Like Drafter.batch for one row, with the input starting at ``begin``
     (true position ids kept) so a long walk's context can be capped."""
     ids = payload["token_ids"][begin:end]
@@ -721,21 +637,8 @@ def window_batch(drafter, payload, row, begin, end, lo, hi, noise=False):
     total = (len(sample["input_ids"]) + drafter.block - 1) // drafter.block * drafter.block
     width = sample["verifier_last_hidden_states"].shape[-1]
     batch = CollateFn(total, width, dtype=drafter.dtype)([sample])
-    batch = {k: v.to(drafter.device) for k, v in batch.items()
-             if isinstance(v, torch.Tensor)}
-    if noise and drafter.noise_std:
-        x = batch["hidden_states"]
-        batch["hidden_states"] = x + 2 * (torch.rand_like(x) - 0.5) * drafter.noise_std
-    return batch
-
-
-def capped_batch(drafter, item, context, noise=False):
-    """Drafter batch for (payload, row, end, lo, hi) whose input starts at most
-    ``context`` tokens before ``lo`` (true position ids kept); None = full."""
-    payload, row, end, lo, hi = item
-    if context is None or lo - context <= 0:
-        return drafter.batch([item], noise=noise)
-    return window_batch(drafter, payload, row, lo - context, end, lo, hi, noise=noise)
+    return {k: v.to(drafter.device) for k, v in batch.items()
+            if isinstance(v, torch.Tensor)}
 
 
 def tts_walk(drafter, payload, row, *, rank, lr, until, context=2048, seed=0,
@@ -785,16 +688,6 @@ def tts_walk(drafter, payload, row, *, rank, lr, until, context=2048, seed=0,
             log(f"tts r={rank} lr={lr:g} {row['key']}: offset {i - p}, "
                 f"{rounds} rounds, {time.perf_counter() - started:.0f}s")
     return result, rounds, time.perf_counter() - started
-
-
-def fit_capped(drafter, payload, row, start, *, end, lo, hi, steps, lr):
-    """``headroom.fit`` (full family) with the input starting at ``lo``."""
-    adapter = hr.AdapterFit(start, "full", drafter.device, lr=lr)
-    batch = window_batch(drafter, payload, row, lo if lo > 0 else 0, end, lo, hi) \
-        if lo > row["prompt_length"] else drafter.batch([(payload, row, end, lo, hi)])
-    for _ in range(steps):
-        adapter.step(drafter, batch)
-    return adapter.detached()
 
 
 def tts_window(result, c):

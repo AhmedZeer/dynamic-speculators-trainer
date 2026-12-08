@@ -421,7 +421,7 @@ def stage_train(args, selection, ctx):
             checkpoint=checkpoint, every=probe_every(args, name, generator, selection)))
     started = time.perf_counter()
     rb.train_cuts(ctx["drafter"], states, rows, selection["train_cuts"], order, arms,
-                  batch_size=args.batch_size, log=log, context=args.train_context or None)
+                  batch_size=args.batch_size, log=log)
     states.close()
     for arm in arms:
         write_json(args.out / "train" / f"{arm.name}.json", {
@@ -605,9 +605,8 @@ def stage_oracle(args, selection, ctx):
             for c in selection["eval_cuts"][key]:
                 if c == 0:
                     continue
-                lo = p if not args.train_context else max(p, p + c - args.train_context)
-                adapter = rb.fit_capped(drafter, payload, row, start, end=p + c, lo=lo,
-                                        hi=p + c, steps=ORACLE_STEPS, lr=ORACLE_LR)
+                adapter = hr.fit(drafter, payload, row, start, "full", end=p + c, lo=p,
+                                 hi=p + c, steps=ORACLE_STEPS, lr=ORACLE_LR)
                 fitted[c] = {n: tuple(t.half().cpu() for t in pair)
                              for n, pair in adapter.items()}
                 items += rb.score_static(drafter, payload, row, adapter, [c], "oracle")
@@ -764,8 +763,7 @@ def stage_overfit(args, selection, ctx):
                   "stop": stop, "dynamics": rb.StaggeredDynamics(
                       generator.inner, args.dynamics_every, offset=i * 5)}
         if source == "codes":
-            codes = hr.FreeCodes(len(keys), 64)
-            generator.codes_module = codes  # moves with the generator
+            codes = hr.FreeCodes(len(keys), 64).to(ctx["drafter"].device)
             arms.append(rb.Arm(kind, codes=codes, index=index, **common))
             continue
         inputs = training_inputs(args, source, selection, states, rows)
@@ -778,35 +776,21 @@ def stage_overfit(args, selection, ctx):
             def inputs(key, f=base_inputs, d=donor):  # noqa: E731
                 return f(d[key])
         arms.append(rb.Arm(kind, inputs=inputs, **common))
-    for arm in arms:
-        if arm.generator is not None:
-            arm.generator.cpu()
-    torch.cuda.empty_cache()
-    order = list(keys)
-    random.Random(42).shuffle(order)
-    for arm in arms:  # one at a time: big generators do not fit together in 40 GB
-        if arm.generator is not None:
-            arm.generator.to(ctx["drafter"].device)
-        rb.train_cuts(ctx["drafter"], states, rows, cuts, order, [arm],
+    if arms:
+        order = list(keys)
+        random.Random(42).shuffle(order)
+        rb.train_cuts(ctx["drafter"], states, rows, cuts, order, arms,
                       batch_size=args.batch_size, log=log, noise=False,
-                      max_updates=args.overfit_max_updates,
-                      context=args.train_context or None)
-        score_overfit(args, ctx, arm, keys, rows, states, cuts, out)
-        if arm.generator is not None:
-            arm.generator.cpu()
-            arm.optimizer.state.clear()
-            torch.cuda.empty_cache()
-    states.close()
-
-
-def score_overfit(args, ctx, arm, keys, rows, states, cuts, out):
-    """Score one trained kind on the same 128 rows."""
+                      max_updates=args.overfit_max_updates)
+    # Score every finished kind on the same 128 rows.
     drafter = ctx["drafter"]
-    kind = arm.name
-    target = out / f"{kind}.json"
-    if target.exists():
-        return
-    if True:
+    for kind in kinds:
+        target = out / f"{kind}.json"
+        if target.exists():
+            continue
+        arm = next((a for a in arms if a.name == kind), None)
+        if arm is None:
+            continue
         scores = []
         for key in keys:
             row, payload = rows[key], states.get(key)
@@ -831,6 +815,7 @@ def score_overfit(args, ctx, arm, keys, rows, states, cuts, out):
                             "start_tau": hr.mean_tau(start_scores)})
         log(f"overfit {kind}: tau {hr.mean_tau(start_scores):.4f} -> "
             f"{hr.mean_tau(scores):.4f} after {arm.progress} updates")
+    states.close()
 
 
 # ---------------------------------------------------------------------- TTS
@@ -903,33 +888,6 @@ def stage_tts(args, selection, ctx):
             log(f"tts r{rank} {key}: {n} rounds, {seconds:.0f}s")
 
 
-def check_sparse_logits(args, selection, ctx):
-    """Turn on span-only logits in the drafter after checking, on one short row,
-    that loss and counts match the full computation."""
-    st, drafter = stores(args), ctx["drafter"]
-    key = selection["short"][0]
-    row = st["short"].row(key)
-    payload = ctx["extractor"].extract_many([row])[key]
-    p, end = row["prompt_length"], len(row["input_ids"])
-    batch = drafter.batch([(payload, row, end, p + 256, min(p + 768, end))])
-    out = []
-    for sparse in (False, True):
-        drafter.model.sparse_logits = sparse
-        with torch.no_grad():
-            loss, metrics = drafter.forward(batch, ctx["static"])
-        out.append((float(loss), hr.counts(metrics)))
-    (l0, c0), (l1, c1) = out
-    # bf16 matmuls of a different shape differ slightly (first check: loss
-    # 4.5370 vs 4.5424, 1-2 of 512 positions flipped); a misalignment would
-    # move acceptance by far more.
-    if abs(l0 - l1) > 5e-3 * max(1.0, abs(l0)) or any(
-            abs(c0[k] - c1[k]) > 0.02 * max(c0["full_acc_0_total"], 1)
-            for k in c0 if k.endswith("_sum")):
-        raise ValueError(f"sparse logits differ: {l0} vs {l1}, {c0} vs {c1}")
-    drafter.model.sparse_logits = True
-    log(f"sparse logits check passed: loss {l0:.5f} vs {l1:.5f}")
-
-
 # --------------------------------------------------------------------- main
 
 GPU_FREE = {"features": stage_features}
@@ -950,9 +908,6 @@ def main():
                         help="subsample the training cut rows (0 = all)")
     parser.add_argument("--arms", default="f3,last,ub512,ub1024,ub2048")
     parser.add_argument("--batch-size", type=int, default=16)
-    parser.add_argument("--train-context", type=int, default=0,
-                        help="cap on drafter input tokens before the loss span when "
-                             "training (and the oracle's fitted prefix); 0 = full")
     parser.add_argument("--dynamics-every", type=int, default=25)
     parser.add_argument("--eval-arms", default="f1,f2,f3")
     parser.add_argument("--eval-sets", default="long,short")
@@ -969,7 +924,7 @@ def main():
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--gpu-memory-utilization", type=float, default=0.30)
     parser.add_argument("--max-model-len", type=int, default=EVAL_MAX_LEN + 1)
-    parser.add_argument("--ram-gib", type=float, default=50.0)
+    parser.add_argument("--ram-gib", type=float, default=160.0)
     args = parser.parse_args()
     args.out = args.out.resolve()
     args.local.mkdir(parents=True, exist_ok=True)
@@ -990,7 +945,6 @@ def main():
         static = hr.load_static_factors(base.r01_checkpoint(args.out), drafter.paths)
         static = {n: tuple(t.to(drafter.device) for t in p) for n, p in static.items()}
         ctx = {"extractor": extractor, "drafter": drafter, "static": static}
-        check_sparse_logits(args, selection, ctx)
         for stage in rest:
             log(f"stage {stage}: start")
             STAGES[stage](args, selection, ctx)

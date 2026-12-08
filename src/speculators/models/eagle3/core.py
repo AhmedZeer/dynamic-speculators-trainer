@@ -246,18 +246,6 @@ class Eagle3DraftModel(DraftVocabMixin, SpeculatorModel):
 
         original_input_ids = input_ids.detach().clone()
         return_loss = verifier_last_hidden_states is not None
-        # Optional (off by default): compute logits/targets only on the span
-        # that holds loss-mask positions (plus ttt_steps - 1 draft starts before
-        # it). Loss and metrics are unchanged; memory drops from O(seq x vocab)
-        # to O(span x vocab) for long sequences scored on a short window.
-        span = None
-        if (return_loss and getattr(self, "sparse_logits", False)
-                and loss_mask is not None and bool(loss_mask.any())):
-            where = loss_mask[0].nonzero().flatten()
-            span = (max(0, int(where[0]) - (ttt_steps - 1)), int(where[-1]) + 1)
-            loss_mask = loss_mask[:, span[0]:span[1]]
-            verifier_last_hidden_states = verifier_last_hidden_states[
-                :, span[0]:span[1]]
         if return_loss:
             with torch.no_grad():
                 targets = self.verifier_lm_head(
@@ -311,14 +299,11 @@ class Eagle3DraftModel(DraftVocabMixin, SpeculatorModel):
                     **kwargs,
                 )
 
-            head_input = hidden_states if span is None else hidden_states[
-                :, span[0]:span[1]]
             if self.config.norm_output:
                 hidden_states = self.norm(hidden_states)
-                logits = self.lm_head(hidden_states if span is None else
-                                      hidden_states[:, span[0]:span[1]])
+                logits = self.lm_head(hidden_states)
             else:
-                logits = self.lm_head(self.norm(head_input))
+                logits = self.lm_head(self.norm(hidden_states))
             # shape: [1, total_seq_len, draft_vocab_size]
 
             if return_loss:
