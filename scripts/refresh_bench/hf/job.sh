@@ -5,7 +5,8 @@
 # State lives in the HF bucket $RB_BUCKET: out/ (results, provenance) and local/
 # (token stores, features, checkpoints). It is pulled at the start, pushed every
 # 30 min and at exit, so every job resumes from what the previous ones left.
-# Secrets: HF_TOKEN (models, R01, bucket), THINK_HF_TOKEN (the thinking release).
+# Secrets: HF_TOKEN (models, R01, bucket), THINK_HF_TOKEN (the thinking release),
+# SHORT_HF_TOKEN (the short-test release).
 set -euo pipefail
 JOB=$1
 ROOT=${ROOT:-/data/rb}

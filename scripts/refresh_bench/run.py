@@ -202,7 +202,17 @@ def stage_prepare(args):
         "counts": {"train_finished": len(train_all), "validation": len(val),
                    "test": len(test), "test_scored": len(test_keys)},
     }
-    short = base.stage_prepare(argparse.Namespace(out=args.out / "short"))
+    # The short-test release can sit in another account than HF_TOKEN's.
+    saved = os.environ.get("HF_TOKEN")
+    if os.environ.get("SHORT_HF_TOKEN"):
+        os.environ["HF_TOKEN"] = os.environ["SHORT_HF_TOKEN"]
+    try:
+        short = base.stage_prepare(argparse.Namespace(out=args.out / "short"))
+    finally:
+        if saved is None:
+            os.environ.pop("HF_TOKEN", None)
+        else:
+            os.environ["HF_TOKEN"] = saved
     store = rb.TokenStore()
     for r in short["o1"]:
         if r["set"] == "A":
@@ -421,7 +431,8 @@ def stage_train(args, selection, ctx):
             checkpoint=checkpoint, every=probe_every(args, name, generator, selection)))
     started = time.perf_counter()
     rb.train_cuts(ctx["drafter"], states, rows, selection["train_cuts"], order, arms,
-                  batch_size=args.batch_size, log=log)
+                  batch_size=args.batch_size, log=log,
+                  max_updates=args.train_max_updates or None)
     states.close()
     for arm in arms:
         write_json(args.out / "train" / f"{arm.name}.json", {
@@ -856,10 +867,20 @@ def stage_ttscal(args, selection, ctx):
                             "context": args.tts_context})
 
 
+def interleaved(keys):
+    """Round-robin over domains, so any prefix of the list is domain-balanced."""
+    by_domain = {}
+    for key in keys:
+        by_domain.setdefault(key.split("-", 1)[0], []).append(key)
+    columns = [by_domain[d] for d in sorted(by_domain)]
+    return [c[i] for i in range(max(map(len, columns))) for c in columns if i < len(c)]
+
+
 def stage_tts(args, selection, ctx):
     st, drafter = stores(args), ctx["drafter"]
     choice = json.loads((args.out / "tts" / "calibration.json").read_text())["choice"]
-    keys = selection["paired"][:args.tts_rows] if args.tts_rows else selection["paired"]
+    keys = interleaved(selection["paired"])
+    keys = keys[:args.tts_rows] if args.tts_rows else keys
     for rank in [int(r) for r in args.tts_ranks.split(",")]:
         lr = choice[str(rank)]["lr"]
         records = args.out / "tts" / f"r{rank}.records.jsonl"
@@ -907,6 +928,9 @@ def main():
     parser.add_argument("--train-rows", type=int, default=0,
                         help="subsample the training cut rows (0 = all)")
     parser.add_argument("--arms", default="f3,last,ub512,ub1024,ub2048")
+    parser.add_argument("--train-max-updates", type=int, default=0,
+                        help="stop every arm at this many updates (0 = one epoch); "
+                             "arms train in lockstep, so all stop together")
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--dynamics-every", type=int, default=25)
     parser.add_argument("--eval-arms", default="f1,f2,f3")

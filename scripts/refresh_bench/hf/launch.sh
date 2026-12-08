@@ -3,6 +3,7 @@
 #
 #   export HF_TOKEN=...        # compute account: pays for the job, owns the bucket
 #   export THINK_HF_TOKEN=...  # account with read access to the thinking release
+#   export SHORT_HF_TOKEN=...  # account with read access to the short-test release
 #   RB_BUCKET=<ns>/<bucket> scripts/refresh_bench/hf/launch.sh JOB [FLAVOR] [TIMEOUT]
 #
 # JOB: smoke | prep | last | train | eval | oracle | overfit | ttscal | tts
@@ -13,7 +14,7 @@ JOB=$1
 FLAVOR=${2:-rtx-pro-6000}
 TIMEOUT=${3:-6h}
 : "${RB_BUCKET:?set RB_BUCKET=<namespace>/<bucket>}"
-: "${HF_TOKEN:?}" "${THINK_HF_TOKEN:?}"
+: "${HF_TOKEN:?}" "${THINK_HF_TOKEN:?}" "${SHORT_HF_TOKEN:?}"
 HF=${HF_CLI:-hf}
 SHA=${RB_SHA:-$(git rev-parse HEAD)}
 IMAGE=${RB_IMAGE:-vllm/vllm-openai:v0.31.0}
@@ -22,7 +23,7 @@ git fetch -q origin && git merge-base --is-ancestor "$SHA" "$(git rev-parse '@{u
   || { echo "commit $SHA is not pushed"; exit 1; }
 exec $HF jobs run --flavor "$FLAVOR" --timeout "$TIMEOUT" --detach \
   --name "rb-$JOB" --label refresh-bench \
-  --secrets HF_TOKEN --secrets THINK_HF_TOKEN \
+  --secrets HF_TOKEN --secrets THINK_HF_TOKEN --secrets SHORT_HF_TOKEN \
   -e RB_BUCKET="$RB_BUCKET" -e RB_SHA="$SHA" -e RB_IMAGE="$IMAGE" \
   -e RBARGS="${RBARGS:-}" -e ARMS="${ARMS:-}" -e EVAL_ARMS="${EVAL_ARMS:-}" \
   "$IMAGE" bash -c "set -e; command -v git >/dev/null || \
