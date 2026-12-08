@@ -11,6 +11,8 @@ Stages (each resumable; small outputs under --out, large ones under --local):
             sample for the null control's mean condition)
   train     arms trained together in one pass over the training cut rows:
             f3 (static-think) and the big generators last/ub512/ub1024/ub2048
+  routers   D4 (one LoRA per domain) and D16 (per domain and answer phase) on
+            the rows F3 saw; eval arms d4 / d16 pick them by true domain and cut
   eval      score arms on the long test (and short test): f1, f2, f3, g-<input>
             and the controls g-<input>:null|shuffled|neighbour
   oracle    prefix oracle from F3 at every cut c > 0 (paired subset)
@@ -446,6 +448,94 @@ def stage_train(args, selection, ctx):
         log(f"train {arm.name}: {arm.progress} updates, final loss {arm.history[-1]:.4f}")
 
 
+# ---------------------------------------------------------------- routers
+#
+# Reference ladder for the generators (plan revision, 8 Dec 2026):
+#   D4  = one LoRA per domain, picked by the row's true domain;
+#   D16 = one LoRA per (domain, answer phase), picked by true domain and the cut.
+# Same data as F3: each domain LoRA trains from R01 on its domain's rows among
+# the rows F3 saw (the first ``f3 updates x batch`` rows of the F3 order), one
+# pass, warm-up 100; each phase LoRA continues its domain LoRA on that domain's
+# rows whose cut falls in the phase, one pass, warm-up 10.
+
+PHASES = (0, 1024, 4096, 8192)  # phase k covers cuts [PHASES[k], PHASES[k + 1])
+
+
+def phase_of(cut):
+    return max(k for k, lo in enumerate(PHASES) if cut >= lo)
+
+
+def f3_rows(args, selection):
+    """The training rows F3 saw, in F3's order."""
+    keys = selection["train"]
+    if args.train_rows:
+        keys = sorted(random.Random("subsample/0").sample(keys, args.train_rows))
+    order = list(keys)
+    random.Random(42).shuffle(order)
+    summary = json.loads((args.out / "train" / "f3.json").read_text())
+    return order[:summary["updates"] * summary["batch_size"]]
+
+
+def router_plan(args, selection):
+    """[(name, start, rows, warmup)] for every D4 and D16 LoRA."""
+    st = stores(args)
+    seen = f3_rows(args, selection)
+    cuts = selection["train_cuts"]
+    plan = []
+    for domain in hr.DOMAINS:
+        rows = [k for k in seen if st["train"].meta[k]["domain"] == domain]
+        plan.append((f"d4-{domain}", "r01", rows, 100))
+    for domain in hr.DOMAINS:
+        rows = [k for k in seen if st["train"].meta[k]["domain"] == domain]
+        for k in range(len(PHASES)):
+            part = [r for r in rows if phase_of(cuts[r]) == k]
+            plan.append((f"d16-{domain}-p{k}", f"d4-{domain}", part, 10))
+    return plan
+
+
+def router_factors(args, ctx, name):
+    cache = ctx.setdefault("routers", {})
+    if name not in cache:
+        path = args.local / "train" / f"{name}_factors.pt"
+        cache[name] = base.load_factors(path, "cuda") if path.exists() else None
+    return cache[name]
+
+
+def stage_routers(args, selection, ctx):
+    st = stores(args)
+    (args.local / "train").mkdir(parents=True, exist_ok=True)
+    for name, start, keys, warmup in router_plan(args, selection):
+        target = args.out / "train" / f"{name}.json"
+        if target.exists():
+            continue
+        updates = len(keys) // args.batch_size
+        if updates < 8:  # under 128 rows: the router falls back to its domain LoRA
+            write_json(target, {"arm": name, "updates": 0, "rows": len(keys),
+                                "fallback": start})
+            log(f"routers {name}: {len(keys)} rows, falls back to {start}")
+            continue
+        factors = ctx["static"] if start == "r01" else router_factors(args, ctx, start)
+        rows = rb.RowView(st["train"], {k: st["train"].meta[k]["length"] for k in keys})
+        states = hr.StreamingStates(ctx["extractor"], rows, capacity_gib=args.ram_gib)
+        arm = rb.Arm(name, start=factors, checkpoint=args.local / "train" / f"{name}.pt")
+        started = time.perf_counter()
+        rb.train_cuts(ctx["drafter"], states, rows, selection["train_cuts"], keys, [arm],
+                      batch_size=args.batch_size, warmup=warmup, log=log,
+                      max_updates=updates)
+        states.close()
+        base.save_factors(args.local / "train" / f"{name}_factors.pt", arm.factors(),
+                          updates=arm.progress, rows=len(keys))
+        write_json(target, {
+            "arm": name, "updates": arm.progress, "batch_size": args.batch_size,
+            "rows": len(keys), "lr": arm.lr, "warmup": warmup, "loss": "lk_hybrid",
+            "start": start, "history": arm.history,
+            "seconds": time.perf_counter() - started})
+        rb.track({f"routers/{name}/final_loss": arm.history[-1],
+                  f"routers/{name}/updates": arm.progress})
+        log(f"routers {name}: {arm.progress} updates on {len(keys)} rows, "
+            f"final loss {arm.history[-1]:.4f}")
+
+
 def f3_factors(args, ctx):
     if "f3" not in ctx:
         ctx["f3"] = base.load_factors(args.local / "train" / "f3_factors.pt", "cuda")
@@ -516,6 +606,17 @@ def adapter_records(args, ctx, selection, name, payload, row, cuts, rows_in_set)
         return rb.score_static(drafter, payload, row, ctx["static"], cuts, name)
     if name == "f3":
         return rb.score_static(drafter, payload, row, f3_factors(args, ctx), cuts, name)
+    if name in ("d4", "d16"):
+        store = "short" if row["key"] in st["short"].meta else "eval"
+        domain = st[store].meta[row["key"]]["domain"]
+        out = []
+        for c in cuts:
+            factors = router_factors(args, ctx, f"d4-{domain}")
+            if name == "d16":
+                factors = router_factors(args, ctx, f"d16-{domain}-p{phase_of(c)}") \
+                    or factors  # phases with too few training rows use D4
+            out += rb.score_static(drafter, payload, row, factors, [c], name)
+        return out
     if not name.startswith("g-"):
         raise ValueError(f"Unknown arm {name}")
     source, _, control = name[2:].partition(":")
@@ -935,7 +1036,8 @@ def stage_tts(args, selection, ctx):
 # --------------------------------------------------------------------- main
 
 GPU_FREE = {"features": stage_features}
-STAGES = {"lastfeat": stage_lastfeat, "train": stage_train, "eval": stage_eval,
+STAGES = {"lastfeat": stage_lastfeat, "train": stage_train, "routers": stage_routers,
+          "eval": stage_eval,
           "oracle": stage_oracle, "rep": stage_rep, "overfit": stage_overfit,
           "ttscal": stage_ttscal, "tts": stage_tts}
 

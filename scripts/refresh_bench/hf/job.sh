@@ -74,6 +74,8 @@ case "$JOB" in
            C=$(for g in ${G//,/ }; do printf '%s:null,%s:shuffled,%s:neighbour,' $g $g $g; done)
            "${RUN[@]}" "${EXTRA[@]}" --stages eval --eval-sets long --eval-rows paired \
              --eval-arms "${C%,}" ;;
+  routers) # D4/D16 domain routers, then floors and routers on the long and short tests
+           "${RUN[@]}" "${EXTRA[@]}" --stages routers,eval --eval-arms f1,f2,f3,d4,d16 ;;
   oracle)  "${RUN[@]}" "${EXTRA[@]}" --stages oracle,rep ;;
   overfit) "${RUN[@]}" "${EXTRA[@]}" --stages overfit ;;
   ttscal)  "${RUN[@]}" "${EXTRA[@]}" --stages ttscal ;;

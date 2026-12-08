@@ -6,7 +6,7 @@
 #   export SHORT_HF_TOKEN=...  # account with read access to the short-test release
 #   RB_BUCKET=<ns>/<bucket> scripts/refresh_bench/hf/launch.sh JOB [FLAVOR] [TIMEOUT]
 #
-# JOB: smoke | prep | last | train | eval | evalall | oracle | overfit | ttscal | tts
+# JOB: smoke | prep | last | train | routers | eval | evalall | oracle | overfit | ttscal | tts
 # Optional env passed through: RBARGS (extra run.py flags), ARMS, EVAL_ARMS,
 # WANDB_API_KEY (as a secret), WANDB_PROJECT, WANDB_ENTITY.
 # The job clones this repo at RB_SHA (default HEAD, must be pushed).
