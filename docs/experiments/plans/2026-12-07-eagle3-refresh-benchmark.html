@@ -1,0 +1,214 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>EAGLE3 Refresh Benchmark</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE work: an implementation brief another agent executes line by line
+   IDEA a lab protocol: one fixed benchmark, then arms grouped by the question each answers
+   PICTURE the arm map (floors · TTS · ceiling · generators · diagnostics) and the refresh timeline of one answer
+   COLOUR black ground (same series as Beyond Domain Routing), ink #f4f1ea, static #9aa7b8, TTS #7dff5a, oracle #ff4fa0, generator #2de2ff, diagnostics #ffd23f
+   TYPE Fraunces + Source Serif 4, JetBrains Mono for settings, paths and numbers
+   LAYOUT one centred 960px column of numbered sections; tables in scroll wrappers; phones stack */
+:root{color-scheme:dark;--bg:#000;--plate:#0b0b0d;--line:#26262b;--dim:#8b8b95;--ink:#f4f1ea;--soft:#c9c6bf;
+  --static:#9aa7b8;--tts:#7dff5a;--oracle:#ff4fa0;--gen:#2de2ff;--diag:#ffd23f;--warn:#ff8a2b;
+  --f-d:"Fraunces",Georgia,serif;--f-b:"Source Serif 4",Georgia,serif;--f-m:"JetBrains Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 var(--f-b);overflow-x:clip;margin:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:5rem}
+.col{max-width:960px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-d);font-weight:600;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(2.2rem,5.6vw,3.6rem);font-weight:800;letter-spacing:-.015em}
+h2{font-size:clamp(1.45rem,3.2vw,2rem);margin-bottom:.6rem}
+h3{font-size:1.1rem;margin:1.2rem 0 .4rem}
+p{margin:.5rem 0}
+section{padding-top:3.2rem}
+.lede{font-size:1.15rem;color:var(--soft);max-width:68ch}
+.m{font-family:var(--f-m);font-size:.82em;overflow-wrap:anywhere}
+.dim{color:var(--dim)}
+.plate{background:var(--plate);border:1px solid var(--line);border-radius:14px;padding:1.2rem;margin:1rem 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{padding:.5rem .6rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-family:var(--f-m);font-size:.7rem;color:var(--dim);font-weight:400}
+td.n{font-family:var(--f-m);white-space:nowrap}
+.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:.7rem}
+.cat{border:1px solid var(--line);border-top:3px solid var(--c);border-radius:10px;padding:.8rem;background:var(--plate)}
+.cat b{font-family:var(--f-d);color:var(--c);display:block;font-size:1.05rem}
+.cat ul{margin:.4rem 0 0;padding-left:1.1rem;font-size:.9rem;color:var(--soft)}
+.cat .q{font-size:.85rem;color:var(--dim);margin-top:.3rem}
+.call{border:1px solid var(--line);border-left:3px solid var(--c,var(--diag));border-radius:0 12px 12px 0;padding:.9rem 1.1rem;background:var(--plate);margin:1rem 0}
+.call b{font-family:var(--f-d)}
+ol.steps{padding-left:1.3rem}
+ol.steps li{margin:.45rem 0}
+.tag{font-family:var(--f-m);font-size:.72rem;padding:.05rem .45rem;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+svg text{font-family:var(--f-m)}
+.fig svg{width:100%;height:auto;display:block;min-width:640px}
+footer{margin-top:3rem;font-size:.85rem;color:var(--dim)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+
+<div class="col">
+
+<section style="padding-top:3.5rem">
+  <h1>EAGLE3 Refresh Benchmark</h1>
+  <p class="lede">An implementation and execution brief for the Colab agent. One fixed benchmark on long thinking answers, then four groups of arms on it: static floors, Test-Time Speculation at four LoRA ranks, a per-answer oracle ceiling, and a big generator that re-emits its LoRA every 256 tokens from either the last token or an UltraBERT window. Diagnostics check whether the representation is what drives the gradients and the acceptance.</p>
+  <div class="plate">
+    <div class="map">
+      <div class="cat" style="--c:var(--static)"><b>1 · Floors</b><div class="q">What do we get without adaptation?</div><ul><li>Base drafter</li><li>R01 static (short data)</li><li>Static on the thinking data</li></ul></div>
+      <div class="cat" style="--c:var(--tts)"><b>2 · TTS</b><div class="q">How far do test-time gradient steps go?</div><ul><li>LoRA rank 16</li><li>rank 32</li><li>rank 64</li><li>rank 128</li></ul></div>
+      <div class="cat" style="--c:var(--oracle)"><b>3 · Ceiling</b><div class="q">What is the best LoRA for this answer so far?</div><ul><li>Prefix oracle at every cut</li></ul></div>
+      <div class="cat" style="--c:var(--gen)"><b>4 · Generators</b><div class="q">Does reading the context add anything?</div><ul><li>Big generator · last token</li><li>· UltraBERT 512</li><li>· UltraBERT 1,024</li><li>· UltraBERT 2,048</li></ul></div>
+      <div class="cat" style="--c:var(--diag)"><b>5 · Diagnostics</b><div class="q">Why does it work or fail?</div><ul><li>Representation quality</li><li>Overfitting, N = 128</li><li>Input controls</li></ul></div>
+    </div>
+  </div>
+  <div class="call" style="--c:var(--warn)"><b>Scope decided with the user (7 Dec 2026).</b> EAGLE3 only. No hybrids (no generator-as-TTS-start, no oracle distillation). TTS gets a rank sweep only, no refresh-period sweep. Only the big generator, only last-token and UltraBERT inputs. No OOD data, one seed, no cost or serving measurement.</div>
+</section>
+
+<section id="why">
+  <h2>Why this benchmark</h2>
+  <p>On our EAGLE3 runs, prompt and prefix generators trained on 1,117 long answers matched a null-condition generator; the whole long-answer gain came from static training on long data (+0.40 τ over R01 at 12K) and test-time steps (+0.085 more). The DFlash team, on 100K thinking answers, found the opposite for refreshing generators: +0.13 to +0.22 τ over a static LoRA trained on the same data, and both beat TTS. Two of their findings shape this brief:</p>
+  <ul>
+    <li>Averaged windows identify their own answer (top-1 0.84–0.94 for windows of 512–2,048 tokens); the last-token state does not (0.04–0.08). Whether that turns into acceptance is open: once refreshed, their window and last-token generators ended equal.</li>
+    <li>A neighbouring answer's condition at the same position kept 68–83 % of their refresh gain, so much of it may be position or phase, not this answer's content.</li>
+  </ul>
+  <p>This benchmark tests both on EAGLE3, with less data than DFlash needs, and measures representation quality directly so a gain (or its absence) can be traced to the input.</p>
+</section>
+
+<section id="bench">
+  <h2>1 · The benchmark (freeze before any arm runs)</h2>
+  <div class="plate scroll"><table>
+    <thead><tr><th>Item</th><th>Setting</th></tr></thead>
+    <tbody>
+      <tr><td>Target</td><td><span class="m">Qwen/Qwen3-8B@b968826d9c46dd6066d109eabc6255188de91218</span></td></tr>
+      <tr><td>Drafter</td><td><span class="m">RedHatAI/Qwen3-8B-speculator.eagle3@08610ffa01dd9f16731fe8f627b85905b6aa51c4</span>, aux layers 2/18/33 + 36, TTT 3 depths</td></tr>
+      <tr><td>Adapter</td><td>LoRA rank 32, α 64 on q/k/v/o (our EAGLE3 standard), except the TTS rank sweep</td></tr>
+      <tr><td>Data</td><td><span class="m">erdem-erdem/dyn-spec-qwen3-8b-thinking-v1</span>, release <span class="m">t0001-nemotron-100k</span> (private; the user supplies access). Qwen3-8B thinking-on answers on Nemotron prompts, T 0.6, 32K cap. Same parquet + <span class="m">data.json</span> layout as our releases; <span class="m">local_campaign.read_trajectories</span> reads it.</td></tr>
+      <tr><td>Training pool</td><td>24,000 train rows, 6,000 per domain (math, code, stem, chat), seeded selection from the train subsets. Drop rows that hit the 32K cap.</td></tr>
+      <tr><td>Training validation</td><td>The validation subsets {0, 2, 4} (300 rows), as cut rows.</td></tr>
+      <tr><td>Long test (main)</td><td>The test subsets {1, 3, 5}: 600 rows, 150 per domain. Never trained on.</td></tr>
+      <tr><td>Short test</td><td>The 128 set-A rows of our first headroom pass (<span class="m">docs/experiments/results/benchmarks/2026-11-30-headroom/</span>, short thinking-off answers), to catch adapters that hurt short answers.</td></tr>
+      <tr><td>Cuts</td><td>Refresh points c ∈ {0, 1K, 2K, 4K, 8K, 12K, 16K} answer tokens, where the answer is long enough to score 512 tokens after c.</td></tr>
+      <tr><td>Score</td><td>Teacher-forced τ on the 512 answer tokens after each cut, τ = 1 + a₀ + a₁ + a₂ with cumulative acceptance (round-2 convention; also log 1 + a₀ + a₀a₁ + a₀a₁a₂). Report pooled τ, τ per cut, and paired Δτ with 95 % bootstrap intervals over rows (2,000 resamples, stratified by domain).</td></tr>
+      <tr><td>Main reference</td><td>Every Δ is reported against <b>static-think</b> (arm F3) and against R01.</td></tr>
+    </tbody></table></div>
+  <div class="plate fig scroll">
+    <svg viewBox="0 0 900 230" role="img" aria-label="One long answer with cuts, scored windows and generator refreshes every 256 tokens">
+      <text x="20" y="26" fill="#8b8b95" font-size="12">one test answer (answer tokens) · prompt to the left of 0</text>
+      <rect x="20" y="40" width="60" height="26" rx="4" fill="#2a2a30" stroke="#5a5a66"/><text x="50" y="58" text-anchor="middle" fill="#c9c6bf" font-size="11">prompt</text>
+      <rect x="80" y="40" width="800" height="26" rx="4" fill="#111114" stroke="#3a3a42"/>
+      <g font-size="10" fill="#8b8b95"><text x="80" y="84" text-anchor="middle">0</text><text x="130" y="84" text-anchor="middle">1K</text><text x="180" y="84" text-anchor="middle">2K</text><text x="280" y="84" text-anchor="middle">4K</text><text x="480" y="84" text-anchor="middle">8K</text><text x="680" y="84" text-anchor="middle">12K</text><text x="880" y="84" text-anchor="middle">16K</text></g>
+      <g fill="#ff4fa0" opacity=".85"><rect x="80" y="40" width="26" height="26"/><rect x="130" y="40" width="26" height="26"/><rect x="180" y="40" width="26" height="26"/><rect x="280" y="40" width="26" height="26"/><rect x="480" y="40" width="26" height="26"/><rect x="680" y="40" width="26" height="26"/></g>
+      <text x="20" y="114" fill="#ff4fa0" font-size="12">■ scored window: 512 tokens after each cut c</text>
+      <text x="20" y="140" fill="#2de2ff" font-size="12">generators: inside a scored window, a new LoRA at c and at c + 256</text>
+      <line x1="480" y1="150" x2="480" y2="190" stroke="#2de2ff" stroke-width="2"/><line x1="493" y1="150" x2="493" y2="190" stroke="#2de2ff" stroke-width="2"/>
+      <text x="500" y="176" fill="#2de2ff" font-size="11">reads the context ending at the refresh point (last token, or the UltraBERT window of W tokens before it)</text>
+      <text x="20" y="214" fill="#7dff5a" font-size="12">TTS: walks the answer from token 0, one update per verification round, scores the windows it passes</text>
+    </svg>
+  </div>
+</section>
+
+<section id="arms">
+  <h2>2 · Arms</h2>
+  <p class="dim">All trained arms start from R01 (<span class="m">azeeer/eagle3-nextarms-r01/step-00001500</span>, sha256 <span class="m">e7192643…290d</span>) and use the same 24K cut rows, order, LR 1e-4, warm-up 100, LK-hybrid loss and number of updates. One epoch; record the update count.</p>
+  <div class="plate scroll"><table>
+    <thead><tr><th>ID</th><th>Arm</th><th>What it is</th><th>Scored on</th></tr></thead>
+    <tbody>
+      <tr><td class="n">F1</td><td>Base</td><td>Drafter with no adapter</td><td>long + short</td></tr>
+      <tr><td class="n">F2</td><td>R01</td><td>Our static LoRA from short thinking-off data</td><td>long + short</td></tr>
+      <tr><td class="n">F3</td><td><b>static-think</b></td><td>R01 trained on the 24K cut rows (loss on the 256 tokens after each cut, like the generators). The bar every generator must beat.</td><td>long + short</td></tr>
+      <tr><td class="n">T16 · T32 · T64 · T128</td><td>TTS, LoRA rank r</td><td>Test-Time Speculation (arXiv 2605.09329) adapted to EAGLE3: a fresh rank-r LoRA on q/k/v/o from the base drafter at every answer, Adam, grad-clip 1.0, one update per verification round on that round's verified tokens, reset per prompt, LK-hybrid loss over the 3 depths. Learning rate per rank from a grid {1e-5, 3e-5, 1e-4, 3e-4, 1e-3} on 6 calibration rows (the 6 least-used validation rows); if the choice sits at a grid edge, extend the grid once.</td><td>long</td></tr>
+      <tr><td class="n">O</td><td>Prefix oracle</td><td>At each cut c &gt; 0, start from F3, fit a rank-32 LoRA for 20 steps (lr 1e-4) on answer tokens [0, c), score [c, c + 512). The best a refresh at c could do from the past. Save every fitted LoRA: section 3 needs them.</td><td>long</td></tr>
+      <tr><td class="n">G-last</td><td>Big generator · last token</td><td>Our full generator (encoder 12,289 → 512 → 128, condition 64, decoder 512 × 2, full A/B heads, R01 static path). Input: target aux-layer states of the last token before the refresh point, plus its position.</td><td>long + short</td></tr>
+      <tr><td class="n">G-UB512 · G-UB1024 · G-UB2048</td><td>Big generator · UltraBERT window</td><td>Same generator; input: <span class="m">dmis-lab/UltraBERT-150M</span> on the decoded text of the W tokens before the refresh point (crossing into the prompt when c &lt; W), mean over non-special tokens, hidden layers 12/18/24 concatenated (2,304 dims), plus position. Window text only ("-win" mode).</td><td>long + short</td></tr>
+    </tbody></table></div>
+  <div class="call" style="--c:var(--gen)"><b>Generator training rows.</b> Each training row draws one refresh point c uniformly over the multiples of 256 below its answer length, becomes <span class="m">input_ids = full[:prompt + c + 256]</span>, and is supervised on the 256 answer tokens after c. Cap the total length at 16,384 tokens (redraw c if longer). The generator reads its input at the boundary prompt + c. At evaluation it refreshes every 256 tokens. F3 uses the same rows with no condition.</div>
+  <div class="call" style="--c:var(--warn)"><b>TTS cost check first.</b> On EAGLE3 a verification round accepts about 2–4 tokens, so a 16K answer means thousands of updates. Time the first two rows per rank. If all 600 test rows will not finish in the budget the user gives, run TTS, O and the generators on the same fixed paired subset (30 per domain, 120 rows, seeded) and report the subset explicitly.</div>
+</section>
+
+<section id="diag">
+  <h2>3 · Diagnostics</h2>
+
+  <h3>3a · Representation quality (no generator training needed)</h3>
+  <p>For each representation, last token, UltraBERT 512, 1,024 and 2,048, computed at the cuts of the long test rows:</p>
+  <div class="plate scroll"><table>
+    <thead><tr><th>Measure</th><th>How</th><th>Question</th></tr></thead>
+    <tbody>
+      <tr><td>Retrieval</td><td>For the window ending at c, find the window ending at c − W of the same answer among all same-domain rows; top-1 (chance ≈ 1/150)</td><td>Does it tell answers apart?</td></tr>
+      <tr><td>Domain share</td><td>η² of domain over standardized features; 5-fold nearest-centroid domain accuracy</td><td>Is it mostly a domain label?</td></tr>
+      <tr><td>Effective dimension</td><td>Participation ratio within each domain</td><td>How many directions does it use?</td></tr>
+      <tr><td>Similarity</td><td>Linear CKA between each pair of representations</td><td>Are last token and UltraBERT seeing the same structure?</td></tr>
+      <tr><td><b>Oracle alignment</b></td><td>CKA between the representation's Gram matrix and the prefix oracles' ΔW Gram over the same cuts (ΔW inner products by the trace trick, <span class="m">dynamics.factor_gram</span>)</td><td>Do answers that look alike need alike adapters?</td></tr>
+      <tr><td><b>Neighbour transfer</b></td><td>For each cut, take the oracle LoRA of its nearest neighbour in this representation (another row, any cut) and score the window. Compare with its own oracle, F3 and a random neighbour.</td><td>Does the representation find adapters that help? Share of the oracle gain kept.</td></tr>
+    </tbody></table></div>
+
+  <h3>3b · Overfitting, N = 128</h3>
+  <p>128 training cut rows (32 per domain). Train each to a plateau (training loss improves &lt; 1 % over 200 updates, at most 3,000 updates; lr 1e-4) and score τ on the same 128 rows:</p>
+  <ul>
+    <li>G-last, G-UB512, G-UB1024, G-UB2048</li>
+    <li>Free codes: one learned 64-dim condition per row, no encoder (<span class="m">headroom.FreeCodes</span>), same writer</li>
+    <li>One shared static LoRA on the same rows</li>
+    <li>Shuffled: the best generator input, with each row given another row's input</li>
+  </ul>
+  <p>Log every update with <span class="m">DynamicsLogger</span>: loss-change allocation per component (encoder, condition, decoder, heads, static path), update ratio ‖Δθ‖/‖θ‖ per component, gradient share. Every 100 updates: condition effective rank and domain accuracy. Starvation looks like the shared LoRA fitting as well as the generator and the encoder's share of the loss drop staying near 1 %.</p>
+
+  <h3>3c · Input controls on every trained generator (evaluation only)</h3>
+  <div class="plate scroll"><table>
+    <thead><tr><th>Control</th><th>Input given at each refresh</th><th>If τ stays the same</th></tr></thead>
+    <tbody>
+      <tr><td>Null</td><td>The mean training condition, the same for every row</td><td>The generator ignores its input</td></tr>
+      <tr><td>Shuffled</td><td>A random other row's input at the same cut</td><td>It does not need the right content</td></tr>
+      <tr><td>Neighbour</td><td>The next row of the same domain (id order), at the same position</td><td>It uses position or phase, not this answer</td></tr>
+    </tbody></table></div>
+
+  <div class="call"><b>How the pieces connect.</b> If UltraBERT beats last token on retrieval and on oracle alignment / neighbour transfer (3a), carries a larger encoder share of the loss drop (3b), and its generator gains more τ over F3 and loses more under the shuffled control (2, 3c), then the representation is the reason. If it wins only on retrieval, it identifies answers without carrying what the drafter needs, as on DFlash.</div>
+</section>
+
+<section id="order">
+  <h2>4 · Run order</h2>
+  <ol class="steps">
+    <li><b>Prepare (CPU and one extraction pass).</b> Select the 24K rows, build the cut rows, the eval cut table and the 120-row paired subset; precompute UltraBERT features for every training cut and every eval refresh point (W = 512, 1,024, 2,048), keyed by row id + c; record feature hashes. Unit tests for the cut builder and the feature lookup.</li>
+    <li><b>Floors.</b> Train F3. Score F1, F2, F3 on long and short tests.</li>
+    <li><b>Ceiling.</b> Fit O at every test cut (or the paired subset), save the LoRAs.</li>
+    <li><b>Representation quality (3a).</b> Needs only features and the saved oracles.</li>
+    <li><b>Overfitting (3b).</b> Six runs on 128 rows, then the shuffled run.</li>
+    <li><b>Generators.</b> Train G-last, G-UB512, G-UB1024, G-UB2048 with the dynamics logger on; score long and short tests; run the three controls (3c).</li>
+    <li><b>TTS.</b> Calibrate, time two rows, then T16, T32, T64, T128.</li>
+    <li><b>Analysis.</b> One table per category, Δ vs F3 and R01 by cut, the representation-to-outcome table, and an update to the Beyond Domain Routing page.</li>
+  </ol>
+</section>
+
+<section id="impl">
+  <h2>5 · What exists and what to build</h2>
+  <div class="plate scroll"><table>
+    <thead><tr><th>Need</th><th>Status</th><th>Where</th></tr></thead>
+    <tbody>
+      <tr><td>Drafter harness, cut scoring, prefix oracle, sequential (TTS-style) adapter, static training, refreshing generator eval</td><td><span class="tag" style="color:var(--tts)">exists</span></td><td>Branch <span class="m">claude/colab-cli-access-strategy-4fctza</span>: <span class="m">src/speculators/generator/headroom.py</span>, <span class="m">scripts/headroom/{run,long,analyze_long}.py</span></td></tr>
+      <tr><td>Big generator, compact generators, dynamics logger, probes, free codes, memorisation runner</td><td><span class="tag" style="color:var(--tts)">exists</span></td><td><span class="m">src/speculators/generator/{model,compact,dynamics}.py</span>; <span class="m">headroom.memorise</span></td></tr>
+      <tr><td>Reading the thinking release</td><td><span class="tag" style="color:var(--tts)">exists</span></td><td><span class="m">local_campaign.read_trajectories</span> (confirmed by the DFlash team's loader check)</td></tr>
+      <tr><td>Cut-row builder for training</td><td><span class="tag" style="color:var(--warn)">build</span></td><td>Model on the DFlash team's <span class="m">build_cut_release.py</span> (their repo); our <span class="m">headroom.sample_cut</span> covers the sampling</td></tr>
+      <tr><td>UltraBERT feature precompute + lookup by row id and c</td><td><span class="tag" style="color:var(--warn)">build</span></td><td>DFlash team's <span class="m">summary_features.py</span> and <span class="m">feat24k/build_features.py</span> are not in this repo: port or reimplement. Generator input width becomes 2,304 + 1</td></tr>
+      <tr><td>Generator reading a precomputed feature instead of target states</td><td><span class="tag" style="color:var(--warn)">build</span></td><td>A feature input path for the big generator; keep the last-token path unchanged</td></tr>
+      <tr><td>TTS for EAGLE3 (per-round updates, LoRA rank r, reset per prompt)</td><td><span class="tag" style="color:var(--warn)">build</span></td><td>Extend <span class="m">headroom.sequential</span> from fixed chunks to verification rounds; their vendored update rule (<span class="m">tts_vendor.py</span>, Apache-2.0) is in the DFlash team's repo</td></tr>
+      <tr><td>Oracle alignment and neighbour transfer</td><td><span class="tag" style="color:var(--warn)">build</span></td><td>New analysis script; uses <span class="m">dynamics.factor_gram</span></td></tr>
+      <tr><td>Input controls (null, shuffled, neighbour)</td><td><span class="tag" style="color:var(--warn)">build</span></td><td>Evaluation-time input substitution in the refresh evaluator</td></tr>
+    </tbody></table></div>
+  <div class="call" style="--c:var(--warn)"><b>Rules.</b> Pass <span class="m">--provenance-dir</span> to every <span class="m">scripts/launch_vllm.py</span> run and keep <span class="m">train_command.txt</span>, patches and checkpoint hashes with each result (AGENTS.md). No tokens or keys in code, logs, pages or commits. Use lr 1e-4 for anything with a large dynamic writer: at 3e-4, 3 of 8 rank-16 capacity runs diverged in round 2. Commit records under <span class="m">docs/experiments/results/benchmarks/&lt;date&gt;-eagle3-refresh/</span>.</div>
+</section>
+
+<section id="out">
+  <h2>6 · What to report</h2>
+  <ul>
+    <li>τ per arm, pooled and per cut, long and short tests; Δτ vs F3 and vs R01 with 95 % intervals.</li>
+    <li>TTS by rank: τ per cut, chosen learning rate, rows run.</li>
+    <li>Generators: Δ vs F3 and vs O; the three controls as Δ vs the generator itself.</li>
+    <li>Representation table: retrieval, domain share, effective dimension, CKA, oracle alignment, neighbour transfer, per representation.</li>
+    <li>Overfitting: τ on the 128 rows per kind; loss-change allocation and update ratio curves; condition rank over training.</li>
+    <li>One paragraph of measured observations per category, no final conclusions; evidence limits (one seed, teacher-forced, paired subset if used).</li>
+  </ul>
+</section>
+
+<footer>Prepared 7 Dec 2026 from the EAGLE3 rounds 1–2 (Beyond Domain Routing) and the DFlash reports of 25 Nov – 5 Dec (<span class="m">erdem-erdem/dyn-spec-reports-for-dec-first-meeting</span>, <span class="m">erdem-erdem/dyn-spec-reports</span>). Plan only: nothing here has been run.</footer>
+</div>
+
+</body></html>
