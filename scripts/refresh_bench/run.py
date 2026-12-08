@@ -569,6 +569,7 @@ def stage_eval(args, selection, ctx):
                 done.setdefault(item["key"], set()).update(item["arms"])
         todo = [k for k in keys if not set(names) <= done.get(k, set())]
         log(f"eval {tag}: {len(keys) - len(todo)} rows done, {len(todo)} to go")
+        pooled, scored = {}, 0
         for position in range(0, len(todo), 8):
             block = todo[position:position + 8]
             rows = {k: st[store].row(k) for k in block}
@@ -588,6 +589,14 @@ def stage_eval(args, selection, ctx):
                 with progress.open("a") as handle:
                     handle.write(json.dumps({"key": key, "arms": arms, "seconds": round(
                         time.perf_counter() - started, 1)}) + "\n")
+                for item in items:
+                    if item.get("window", "score") == "score":
+                        hr.add_counts(pooled.setdefault(item["adapter"], {}), {
+                            k: v for k, v in item.items() if k.endswith(("_sum", "_total"))})
+                scored += 1
+                rb.track({f"eval/{tag}/rows": scored,
+                          f"eval/{tag}/row_seconds": time.perf_counter() - started,
+                          **{f"eval/{tag}/tau/{a}": hr.tau(c) for a, c in pooled.items()}})
             log(f"eval {tag}: {position + len(block)}/{len(todo)}")
             del payloads
 
@@ -604,6 +613,7 @@ def stage_oracle(args, selection, ctx):
     records.parent.mkdir(parents=True, exist_ok=True)
     keys = [k for k in selection["paired"] if not (folder / f"{safe(k)}.pt").exists()]
     log(f"oracle: {len(selection['paired']) - len(keys)} done, {len(keys)} to go")
+    pooled, scored = {}, 0
     for position in range(0, len(keys), 4):
         block = keys[position:position + 4]
         rows = {k: st["eval"].row(k) for k in block}
@@ -626,6 +636,12 @@ def stage_oracle(args, selection, ctx):
                     handle.write(json.dumps({**item, "set": "long-paired"}) + "\n")
             torch.save({"key": key, "start": "f3", "steps": ORACLE_STEPS,
                         "lr": ORACLE_LR, "factors": fitted}, folder / f"{safe(key)}.pt")
+            for item in items:
+                hr.add_counts(pooled, {k: v for k, v in item.items()
+                                       if k.endswith(("_sum", "_total"))})
+            scored += 1
+            rb.track({"oracle/rows": scored, "oracle/tau": hr.tau(pooled) if pooled else 0.0,
+                      "oracle/row_seconds": time.perf_counter() - started})
             log(f"oracle {key}: {len(fitted)} cuts, {time.perf_counter() - started:.0f}s")
         del payloads
 
@@ -855,6 +871,8 @@ def stage_ttscal(args, selection, ctx):
             state["table"][name] = {"tau": hr.tau(total), "seconds": seconds,
                                     "rounds": rounds}
             write_json(target, state)
+            rb.track({f"ttscal/r{rank}/lr": lr, f"ttscal/r{rank}/tau": hr.tau(total),
+                      f"ttscal/r{rank}/seconds": seconds, f"ttscal/r{rank}/rounds": rounds})
             log(f"ttscal rank {rank} lr {lr:g}: tau {hr.tau(total):.4f} "
                 f"({seconds:.0f}s, {rounds} rounds)")
         best = max((k for k in state["table"] if k.startswith(f"{rank}|")),
@@ -906,6 +924,11 @@ def stage_tts(args, selection, ctx):
             with progress.open("a") as handle:
                 handle.write(json.dumps({"key": key, "rounds": n, "seconds": seconds,
                                          "lr": lr, "cuts": cuts}) + "\n")
+            rows_done = len(done) + 1
+            done.add(key)
+            rb.track({f"tts/r{rank}/rows": rows_done, f"tts/r{rank}/rounds": n,
+                      f"tts/r{rank}/row_seconds": seconds,
+                      f"tts/r{rank}/seconds_per_round": seconds / max(n, 1)})
             log(f"tts r{rank} {key}: {n} rounds, {seconds:.0f}s")
 
 
@@ -915,6 +938,37 @@ GPU_FREE = {"features": stage_features}
 STAGES = {"lastfeat": stage_lastfeat, "train": stage_train, "eval": stage_eval,
           "oracle": stage_oracle, "rep": stage_rep, "overfit": stage_overfit,
           "ttscal": stage_ttscal, "tts": stage_tts}
+
+
+def start_tracking(args, stages):
+    """A wandb run for this job when WANDB_API_KEY is set; metrics go through rb.track."""
+    if not os.environ.get("WANDB_API_KEY"):
+        log("wandb: WANDB_API_KEY not set, metrics are not logged to wandb")
+        return None
+    try:
+        import subprocess  # noqa: PLC0415
+
+        import wandb  # noqa: PLC0415
+
+        job = os.environ.get("RB_JOB") or "+".join(stages)
+        sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True,
+                             text=True, check=False).stdout.strip()
+        config = {k: str(v) if isinstance(v, Path) else v
+                  for k, v in vars(args).items() if not k.startswith("_")}
+        run = wandb.init(project=os.environ.get("WANDB_PROJECT", "eagle3-refresh-bench"),
+                         entity=os.environ.get("WANDB_ENTITY") or None,
+                         group="eagle3-refresh-bench", job_type=job,
+                         name=f"{job}-{time.strftime('%m%d-%H%M')}",
+                         config={**config, "git_sha": sha, "job": job,
+                                 "hf_job_id": os.environ.get("JOB_ID", "")})
+        run.define_metric("train/update")
+        run.define_metric("train/*", step_metric="train/update")
+        rb.set_tracker(run.log)
+        log(f"wandb: logging to {run.url}")
+        return run
+    except Exception as error:  # noqa: BLE001
+        log(f"wandb: not logging ({error})")
+        return None
 
 
 def main():
@@ -955,6 +1009,16 @@ def main():
     os.chdir(REPO)
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt))
     stages = args.stages.split(",")
+    tracking = start_tracking(args, stages)
+    try:
+        return run_stages(args, stages)
+    finally:
+        rb.set_tracker(None)
+        if tracking is not None:
+            tracking.finish()
+
+
+def run_stages(args, stages):
     selection = stage_prepare(args)
     for stage in [s for s in stages if s in GPU_FREE]:
         log(f"stage {stage}: start")

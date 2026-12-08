@@ -479,6 +479,26 @@ class Arm:
                               torch.tensor(lengths, device=device))
 
 
+_TRACKER = None
+
+
+def set_tracker(function):
+    """Send metric dicts to ``function`` (e.g. a wandb run's ``log``); None stops."""
+    global _TRACKER  # noqa: PLW0603
+    _TRACKER = function
+
+
+def track(data):
+    """Log a metric dict to the tracker, if any; a tracker failure never stops a run."""
+    if _TRACKER is None:
+        return
+    try:
+        _TRACKER({k: v for k, v in data.items()
+                  if isinstance(v, (int, float)) and not isinstance(v, bool)})
+    except Exception as error:  # noqa: BLE001
+        print(f"tracking failed: {error}", flush=True)
+
+
 def train_cuts(drafter, states, rows, cuts, order, arms, *, batch_size=16,
                warmup=100, clip=0.85, log=print, checkpoint_every=100,
                max_updates=None, noise=True):
@@ -499,6 +519,7 @@ def train_cuts(drafter, states, rows, cuts, order, arms, *, batch_size=16,
                          for i in range(2 * batch_size)])
         payloads = [states.get(k) for k in chosen]
         batches = None
+        tracked = {"train/update": update + 1}
         for arm in active:
             for group in arm.optimizer.param_groups:
                 group["lr"] = arm.lr * min(1.0, (update + 1) / max(warmup, 1))
@@ -541,6 +562,9 @@ def train_cuts(drafter, states, rows, cuts, order, arms, *, batch_size=16,
                 metrics.update(arm.dynamics.post_step(update))
             arm.history.append(value)
             arm.progress = update + 1
+            tracked[f"train/{arm.name}/loss"] = value
+            tracked[f"train/{arm.name}/lr"] = arm.optimizer.param_groups[0]["lr"]
+            tracked.update({f"train/{arm.name}/{k}": v for k, v in metrics.items()})
             if metrics:
                 arm.extra.append({"update": arm.progress, **metrics})
             if arm.every is not None:
@@ -552,6 +576,8 @@ def train_cuts(drafter, states, rows, cuts, order, arms, *, batch_size=16,
                 log(f"{arm.name}: plateau at update {arm.progress}")
             if arm.progress % checkpoint_every == 0 or arm.progress == total or arm.done:
                 arm.save()
+        tracked["train/elapsed_s"] = time.perf_counter() - started
+        track(tracked)
         if update == 0 or (update + 1) % 25 == 0:
             losses = " ".join(f"{a.name}={a.history[-1]:.4f}" for a in active)
             log(f"update {update + 1}/{total} {losses} "
